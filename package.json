@@ -27,7 +27,7 @@
     "test:ui": "node tests/ui-tests.mjs",
     "test:ssh": "npm --workspace multilab-server run test:ssh",
     "desktop:dev": "npm --workspace multilab-desktop run dev",
-    "desktop:dist": "electron-builder --win nsis portable --x64"
+    "desktop:dist": "electron-builder --win nsis portable --x64 --publish never"
   },
   "devDependencies": {
     "playwright": "^1.66.0"

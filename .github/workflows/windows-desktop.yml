@@ -20,7 +20,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      # The Node/UI suites exercise Linux bash labs; on Windows only run the
+      # cross-platform copy and desktop config checks.
+      - run: node tests/check-copy.mjs
+      - run: node tests/desktop-tests.mjs
       - run: npm run desktop:dist
       - uses: actions/upload-artifact@v4
         with:
