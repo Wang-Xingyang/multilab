@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从启动到开始学习</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap" id="setup-map" data-mode="local">
+  <header class="head">
+    <span class="kicker">设置示意图</span>
+    <h1>从启动到开始学习</h1>
+    <p>点击连接模式，查看浏览器、播放器、实验机和数据目录之间的关系。</p>
+  </header>
+
+  <div class="modes" role="group" aria-label="连接模式">
+    <button class="mode is-active" type="button" data-mode="local" aria-pressed="true">本机实验机</button>
+    <button class="mode" type="button" data-mode="ssh" aria-pressed="false">远程实验机</button>
+    <button class="mode" type="button" data-mode="remote" aria-pressed="false">远程访问</button>
+    <button class="mode" type="button" data-mode="offline" aria-pressed="false">离线</button>
+  </div>
+
+  <section class="stage" aria-label="连接示意图">
+    <div class="node browser">
+      <div class="bar" aria-hidden="true">
+        <i></i><i></i><i></i>
+        <span class="url">localhost:3000</span>
+      </div>
+      <div class="browser-body">
+        <b>浏览器</b>
+        <span class="muted" id="browser-role">本机打开播放器</span>
+      </div>
+    </div>
+
+    <div class="link link-browser" aria-hidden="true">
+      <span class="line"></span>
+      <span class="link-label" id="link-browser-label">HTTP</span>
+    </div>
+
+    <div class="node source">
+      <div class="node-head"><span class="ico folder" aria-hidden="true"></span><b>教程来源</b></div>
+      <div class="src-list">
+        <div class="src"><code>builtin-tutorials/</code><em>默认</em></div>
+        <div class="src"><code>TUTORIALS_DIR</code><em>自定义</em></div>
+        <div class="src"><code>.mlab</code><em>导入</em></div>
+      </div>
+      <span class="edge" aria-hidden="true"></span>
+    </div>
+
+    <div class="node server">
+      <div class="node-head">
+        <span class="ico play" aria-hidden="true"></span>
+        <b>播放器服务</b>
+        <span class="status" id="server-status">在线</span>
+      </div>
+      <div class="cmd"><code>server/</code><span class="muted">·</span><code>npm start</code></div>
+      <div class="listen"><span class="lock" aria-hidden="true"></span><code>127.0.0.1:3000</code><span class="muted">仅本机</span></div>
+      <div class="roles" aria-hidden="true"><i>教程面板</i><i>编辑面板</i><i>终端面板</i><i>预览面板</i></div>
+      <span class="edge" aria-hidden="true"></span>
+    </div>
+
+    <div class="link link-lab" aria-hidden="true">
+      <span class="line"></span>
+      <span class="link-label" id="link-lab-label">命令 / 输出</span>
+    </div>
+
+    <div class="node data">
+      <div class="node-head"><span class="ico disk" aria-hidden="true"></span><b>数据目录</b></div>
+      <div class="path"><code>.multilab-data/</code></div>
+      <div class="data-rows">
+        <span><code>saves/</code><em>步骤存档</em></span>
+        <span><code>packages/</code><em>导入教程包</em></span>
+        <span><b class="pill">进度</b><em>步骤状态</em></span>
+      </div>
+    </div>
+
+    <div class="node lab">
+      <div class="node-head">
+        <span class="ico term" aria-hidden="true"></span>
+        <b>实验机</b>
+        <span class="lab-state" id="lab-state">已连接</span>
+      </div>
+      <div class="lab-opts">
+        <span class="opt" data-opt="local">本机 / WSL</span>
+        <span class="opt" data-opt="ssh">SSH 远程</span>
+      </div>
+      <div class="lab-note">命令和检查在这里执行，工具需要你自己准备。</div>
+    </div>
+  </section>
+
+  <p class="caption" aria-live="polite">
+    <strong id="caption-title">本机实验机</strong>
+    <span id="caption-text">播放器通过 127.0.0.1:3000 在本机使用，命令和检查交给本机实验机执行。</span>
+  </p>
+</main>
+<script>
+(function () {
+  const root = document.getElementById('setup-map');
+  const buttons = Array.from(root.querySelectorAll('.mode'));
+  const els = {
+    browserRole: document.getElementById('browser-role'),
+    browserLabel: document.getElementById('link-browser-label'),
+    labLabel: document.getElementById('link-lab-label'),
+    labState: document.getElementById('lab-state'),
+    serverStatus: document.getElementById('server-status'),
+    captionTitle: document.getElementById('caption-title'),
+    captionText: document.getElementById('caption-text'),
+  };
+  const states = {
+    local: {
+      title: '本机实验机',
+      text: '播放器通过 127.0.0.1:3000 在本机使用，命令和检查交给本机实验机执行。',
+      browserRole: '本机打开播放器',
+      browserLabel: 'HTTP',
+      labLabel: '命令 / 输出',
+      labState: '已连接',
+      serverStatus: '在线',
+      labOpt: 'local',
+    },
+    ssh: {
+      title: '远程实验机',
+      text: '播放器通过 SSH 把命令和检查发到远程实验机，工具需要在远程机器上准备好。',
+      browserRole: '本机打开播放器',
+      browserLabel: 'HTTP',
+      labLabel: 'SSH 命令 / 输出',
+      labState: 'SSH 已连接',
+      serverStatus: '在线',
+      labOpt: 'ssh',
+    },
+    remote: {
+      title: '远程访问',
+      text: '浏览器和播放器服务不在同一台机器时，用 SSH 隧道访问 127.0.0.1:3000，不要把端口暴露到公网。',
+      browserRole: '远程电脑上的浏览器',
+      browserLabel: 'SSH 隧道',
+      labLabel: '命令 / 输出',
+      labState: '按需连接',
+      serverStatus: '仅监听本机',
+      labOpt: null,
+    },
+    offline: {
+      title: '离线',
+      text: '未连接实验机时只能阅读教程和静态预览页，运行和检查按钮保持禁用。',
+      browserRole: '阅读教程与预览',
+      browserLabel: 'HTTP',
+      labLabel: '未连接',
+      labState: '未连接',
+      serverStatus: '只读',
+      labOpt: null,
+    },
+  };
+
+  function apply(mode) {
+    const state = states[mode] || states.local;
+    root.dataset.mode = mode;
+    buttons.forEach(btn => {
+      const active = btn.dataset.mode === mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    els.browserRole.textContent = state.browserRole;
+    els.browserLabel.textContent = state.browserLabel;
+    els.labLabel.textContent = state.labLabel;
+    els.labState.textContent = state.labState;
+    els.serverStatus.textContent = state.serverStatus;
+    els.captionTitle.textContent = state.title;
+    els.captionText.textContent = state.text;
+    root.querySelectorAll('.opt').forEach(opt => {
+      opt.classList.toggle('is-active', opt.dataset.opt === state.labOpt);
+    });
+  }
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => apply(btn.dataset.mode));
+  });
+  apply('local');
+})();
+</script>
+</body>
+</html>

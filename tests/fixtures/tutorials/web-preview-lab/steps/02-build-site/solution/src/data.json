@@ -1,0 +1,10 @@
+{
+  "title": "MultiLab 发布清单",
+  "owner": "web-preview-lab",
+  "tasks": [
+    { "name": "生成入口 index.html", "state": "done" },
+    { "name": "复制样式与脚本到 assets/", "state": "done" },
+    { "name": "提供 data.json 供 fetch 读取", "state": "doing" },
+    { "name": "提供 logo.svg 图像资源", "state": "todo" }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "diagnostics-lab",
+  "version": "1.0.0",
+  "title": "环境诊断演示：工具链与依赖检查",
+  "description": "故意声明不满足的平台、版本、命令和包要求，用于手动验收环境按钮、未就绪状态、原因提示、工具与包检查行、平台与能力警告和离线状态。",
+  "language": "shell",
+  "runtime_requirements": {
+    "platform": "darwin",
+    "commands": {
+      "gcc": ">=13",
+      "gdb": ">=99",
+      "java": ">=17",
+      "perl": ">=5",
+      "ffmpeg": ">=6",
+      "bash": ">=5"
+    },
+    "packages": {
+      "python": {
+        "numpy": ">=1.20",
+        "matplotlib": ">=3.8"
+      },
+      "npm": {
+        "playwright": ">=1.40",
+        "mlab-missing-package": ""
+      }
+    },
+    "capabilities": ["tty", "compile", "debug", "signals"]
+  },
+  "default_panels": [
+    { "id": "tutorial", "type": "tutorial", "area": "left" },
+    { "id": "preview", "type": "web-preview", "area": "right", "hidden": true }
+  ],
+  "steps": [
+    {
+      "id": "01-diagnostics",
+      "title": "读懂环境浮层与未满足要求",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": ["tutorial", "web-preview"],
+      "commands": []
+    }
+  ]
+}

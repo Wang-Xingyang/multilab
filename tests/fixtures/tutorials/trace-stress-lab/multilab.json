@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "id": "trace-stress-lab",
+  "version": "1.0.0",
+  "title": "追踪压测实验：多步骤、多面板、多继承",
+  "description": "综合压力测试教程，覆盖只读讲解、Python 编辑与检查、previous_save 与 overlay_template 继承、多文件、笔记本单元格、live_state 脚本探测、生成式预览与静态预览。",
+  "language": "python",
+  "runtime_requirements": {
+    "platform": "linux",
+    "commands": {
+      "python3": ">=3.10",
+      "bash": ">=5"
+    },
+    "packages": {
+      "python": {
+        "ipykernel": "",
+        "jupyter_client": ""
+      }
+    },
+    "capabilities": ["tty", "signals"]
+  },
+  "default_panels": [
+    { "id": "tutorial", "type": "tutorial", "area": "left" },
+    { "id": "editor", "type": "editor", "area": "center" },
+    { "id": "terminal", "type": "terminal", "area": "bottom" },
+    { "id": "preview", "type": "web-preview", "hidden": true },
+    { "id": "notebook", "type": "notebook", "hidden": true }
+  ],
+  "steps": [
+    {
+      "id": "01-lecture",
+      "title": "讲解页与静态预览",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": ["tutorial", "web-preview"],
+      "commands": []
+    },
+    {
+      "id": "02-edit-solve",
+      "title": "编辑脚本并检查平均值",
+      "inherit_mode": "template",
+      "chain": "stress-chain",
+      "needs_edit": true,
+      "entry_file": "stats.py",
+      "panels": ["tutorial", "editor", "terminal"],
+      "commands": [
+        {
+          "id": "run",
+          "type": "run",
+          "label": "运行",
+          "script": "steps/02-edit-solve/commands/run.sh",
+          "terminal": "interactive",
+          "timeout_sec": 10
+        },
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/02-edit-solve/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    },
+    {
+      "id": "03-inherit-merge",
+      "title": "继承存档与生成式预览",
+      "inherit_mode": "previous_save",
+      "chain": "stress-chain",
+      "needs_edit": true,
+      "entry_file": "stats.py",
+      "panels": ["tutorial", "editor", "terminal", "web-preview"],
+      "commands": [
+        {
+          "id": "run",
+          "type": "run",
+          "label": "运行",
+          "script": "steps/03-inherit-merge/commands/run.sh",
+          "terminal": "interactive",
+          "timeout_sec": 10
+        },
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/03-inherit-merge/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        },
+        {
+          "id": "preview",
+          "type": "preview",
+          "label": "预览",
+          "script": "steps/03-inherit-merge/commands/preview.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    },
+    {
+      "id": "04-notebook-mixed",
+      "title": "混合面板里的笔记本",
+      "inherit_mode": "template",
+      "needs_edit": true,
+      "notebook_file": "analysis.ipynb",
+      "entry_file": "README.txt",
+      "panels": ["tutorial", "editor", "notebook", "terminal", "web-preview"],
+      "commands": []
+    },
+    {
+      "id": "05-live-preview",
+      "title": "实时状态探测与保存刷新",
+      "inherit_mode": "template",
+      "needs_edit": true,
+      "entry_file": "render.py",
+      "live_state": {
+        "source": "script",
+        "script": "steps/05-live-preview/state/status.sh",
+        "format": "json"
+      },
+      "panels": ["tutorial", "editor", "terminal", "web-preview"],
+      "commands": [
+        {
+          "id": "run",
+          "type": "run",
+          "label": "运行",
+          "script": "steps/05-live-preview/commands/run.sh",
+          "terminal": "interactive",
+          "timeout_sec": 10
+        },
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/05-live-preview/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    },
+    {
+      "id": "06-review",
+      "title": "跨链叠加模板复盘",
+      "inherit_mode": "overlay_template",
+      "chain": "stress-chain",
+      "needs_edit": true,
+      "entry_file": "report.py",
+      "panels": ["tutorial", "editor"],
+      "commands": [
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/06-review/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiLab 架构图</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <span class="kicker">架构图</span>
+    <h1>MultiLab 是怎么工作的</h1>
+    <p>文件先按步骤组织并打包成教程包，播放器负责展示和操作，实验机在独立环境里真实执行，再把结果送回来。</p>
+  </header>
+
+  <section class="diagram" aria-label="MultiLab 架构图">
+    <div class="stage source-stage">
+      <div class="stage-label">内容</div>
+      <div class="package">
+        <div class="node-head">
+          <span class="ico folder" aria-hidden="true"></span>
+          <b>教程包</b>
+          <span class="pkg-tag">目录 / .mlab</span>
+        </div>
+        <div class="pkg-list">
+          <div class="src">
+            <span class="pkg-label">整包清单</span>
+            <code>multilab.json</code>
+          </div>
+          <div class="src">
+            <span class="pkg-label">步骤 1</span>
+            <span class="files">
+              <span class="file">MD</span>
+              <span class="file">HTML</span>
+              <span class="file">PY</span>
+            </span>
+          </div>
+          <div class="src">
+            <span class="pkg-label">步骤 2</span>
+            <span class="files">
+              <span class="file">HTML</span>
+              <span class="file">PNG</span>
+              <span class="file">SH</span>
+            </span>
+          </div>
+        </div>
+        <p class="pkg-hint">本质是 zip 压缩包</p>
+      </div>
+      <p class="caption">用户可以让 AI 按照教程 skill 制作清单和步骤文件，再打包成教程包。</p>
+    </div>
+
+    <div class="connector load" aria-hidden="true">
+      <span class="msg send">
+        <span class="arrow-h">→</span>
+        <span class="arrow-v">↓</span>
+        <span class="label">载入</span>
+      </span>
+    </div>
+
+    <div class="stage player-stage">
+      <div class="stage-label">界面</div>
+      <div class="browser">
+        <div class="browser-bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="url">MultiLab 播放器</span>
+        </div>
+        <div class="player-screen">
+          <div class="screen-side">
+            <span class="mini-label">第 1 步</span>
+            <i class="line w90"></i>
+            <i class="line w70"></i>
+            <i class="line w80"></i>
+          </div>
+          <div class="screen-main">
+            <div class="code-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="term-line">$ <span class="cursor"></span></div>
+          </div>
+        </div>
+        <div class="player-foot">
+          <span class="foot-group">
+            <span class="pbtn nav">‹ 上一步</span>
+            <span class="pbtn nav">下一步 ›</span>
+          </span>
+          <span class="foot-group">
+            <span class="pbtn run">运行</span>
+            <span class="pbtn check">检查</span>
+            <span class="pbtn ans">解答</span>
+          </span>
+        </div>
+      </div>
+      <p class="caption">播放器运行在你的电脑上，本身不运行代码。它负责展示步骤、编辑文件、保存进度，并把运行、检查等操作交给实验机。</p>
+    </div>
+
+    <div class="connector exchange">
+      <div class="msg send">
+        <span class="arrow-h">→</span>
+        <span class="arrow-v">↓</span>
+        <span class="label">文件与命令</span>
+      </div>
+      <div class="msg back">
+        <span class="arrow-h">←</span>
+        <span class="arrow-v">↑</span>
+        <span class="label">输出与结果</span>
+      </div>
+    </div>
+
+    <div class="stage lab-stage">
+      <div class="stage-label">执行</div>
+      <div class="lab">
+        <div class="lab-bar">
+          <span class="lab-title">
+            <span class="server-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+            实验机
+          </span>
+          <span class="lab-tag">本机 / SSH</span>
+        </div>
+        <div class="terminal">
+          <div><span class="prompt">$</span> bash greet.sh</div>
+          <div class="out">Hello, MultiLab!</div>
+          <div><span class="prompt">$</span> <span class="cursor"></span></div>
+        </div>
+        <div class="lab-foot">
+          <span>工作区文件</span>
+          <span>工具链</span>
+          <span>真实终端</span>
+        </div>
+      </div>
+      <p class="caption">实验机是独立环境，运行环境和工具链由用户自己准备，可以不在同一台机器上，脚本会在这里真实执行，没有沙箱隔离。</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

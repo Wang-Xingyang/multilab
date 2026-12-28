@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>行汇总实时状态</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0;
+    padding: 18px;
+    font-family: var(--ml-font-ui, system-ui, -apple-system, sans-serif);
+    background: var(--ml-bg, #1b1b1d);
+    color: var(--ml-text, #e8e8ea);
+  }
+  .card {
+    background: var(--ml-surface, #242427);
+    border: 1px solid var(--ml-border, #3a3a3f);
+    border-radius: var(--ml-radius, 10px);
+    padding: 16px;
+  }
+  h1 { margin: 0 0 10px; font-size: 16px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .metric {
+    background: var(--ml-surface-2, #2d2d31);
+    border: 1px solid var(--ml-border, #3a3a3f);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .metric .k { color: var(--ml-text-dim, #a0a0a8); font-size: 12px; }
+  .metric .v { font-size: 22px; font-weight: 600; margin-top: 2px; }
+  .status { margin-top: 12px; color: var(--ml-text-dim, #a0a0a8); font-size: 12px; }
+  .ready { color: var(--ml-success, #4ade80); }
+  .pending { color: var(--ml-warn, #fabd2f); }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>行汇总实时状态</h1>
+  <div class="grid">
+    <div class="metric"><div class="k">CSV 行数</div><div class="v" id="rows">-</div></div>
+    <div class="metric"><div class="k">数值合计</div><div class="v" id="total">-</div></div>
+    <div class="metric"><div class="k">render.py TODO</div><div class="v" id="todo">-</div></div>
+    <div class="metric"><div class="k">状态</div><div class="v pending" id="ready">等待</div></div>
+  </div>
+  <div class="status" id="status">等待实时状态探测…</div>
+</div>
+<script>
+(function () {
+  function render(liveState) {
+    if (!liveState || typeof liveState !== 'object') return;
+    var state = liveState.state;
+    if (!state || typeof state !== 'object') {
+      var failed = liveState.ok === false;
+      document.getElementById('rows').textContent = '-';
+      document.getElementById('total').textContent = '-';
+      document.getElementById('todo').textContent = '-';
+      var pendingEl = document.getElementById('ready');
+      pendingEl.textContent = failed ? '失败' : '等待';
+      pendingEl.className = 'v pending';
+      document.getElementById('status').textContent = failed
+        ? '探测失败：' + (liveState.error || '未知错误')
+        : '等待实时状态探测…';
+      return;
+    }
+    document.getElementById('rows').textContent = state.rows;
+    document.getElementById('total').textContent = Number(state.total).toFixed(1);
+    document.getElementById('todo').textContent = state.todo;
+    var readyEl = document.getElementById('ready');
+    readyEl.textContent = state.ready ? '就绪' : '未完成';
+    readyEl.className = 'v ' + (state.ready ? 'ready' : 'pending');
+    document.getElementById('status').textContent = liveState.ok === false
+      ? '探测失败：' + (liveState.error || '未知错误')
+      : '已更新（来源：' + (liveState.source || 'script') + '，原因：' + (liveState.reason || 'live') + '）';
+  }
+  window.addEventListener('multilab-preview-snapshot', function (event) {
+    var snap = event.detail;
+    if (snap && snap.liveState) render(snap.liveState);
+  });
+  window.addEventListener('multilab-preview-event', function (event) {
+    var env = event.detail;
+    if (!env || env.type !== 'live_state.changed') return;
+    if (env.data) render(env.data);
+    else if (window.MultiLabPreview && window.MultiLabPreview.getSnapshot()) {
+      render(window.MultiLabPreview.getSnapshot().liveState);
+    }
+  });
+  if (window.MultiLabPreview && window.MultiLabPreview.getSnapshot) {
+    var snap = window.MultiLabPreview.getSnapshot();
+    if (snap && snap.liveState) render(snap.liveState);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "id": "c-debug-lab",
+  "version": "1.0.0",
+  "title": "C 语言实验：编译、调试与检查",
+  "description": "综合练习 C 编译、函数重构、多文件工程、gdb 调试、静态与纯文本预览、检查结果面板和步骤继承。",
+  "language": "c",
+  "runtime_requirements": {
+    "platform": "linux",
+    "commands": {
+      "gcc": ">=13",
+      "gdb": ">=14",
+      "bash": ">=5"
+    },
+    "capabilities": [
+      "tty",
+      "compile",
+      "debug",
+      "signals"
+    ]
+  },
+  "default_panels": [
+    {
+      "id": "tutorial",
+      "type": "tutorial",
+      "area": "left"
+    },
+    {
+      "id": "editor",
+      "type": "editor",
+      "area": "center"
+    },
+    {
+      "id": "terminal",
+      "type": "terminal",
+      "area": "bottom"
+    },
+    {
+      "id": "preview",
+      "type": "web-preview",
+      "hidden": true
+    }
+  ],
+  "steps": [
+    {
+      "id": "01-pipeline",
+      "title": "看 C 程序的构建管线",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": [
+        "tutorial",
+        "web-preview"
+      ],
+      "commands": []
+    },
+    {
+      "id": "02-first-program",
+      "title": "第一个 C 程序",
+      "inherit_mode": "template",
+      "chain": "c-lab",
+      "entry_file": "hello.c",
+      "commands": [
+        {
+          "id": "run",
+          "type": "run",
+          "label": "运行",
+          "script": "steps/02-first-program/commands/run.sh",
+          "terminal": "interactive",
+          "timeout_sec": 10
+        },
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/02-first-program/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    },
+    {
+      "id": "03-refactor",
+      "title": "把打印逻辑重构为函数",
+      "inherit_mode": "previous_save",
+      "chain": "c-lab",
+      "entry_file": "hello.c",
+      "commands": [
+        {
+          "id": "run",
+          "type": "run",
+          "label": "运行",
+          "script": "steps/03-refactor/commands/run.sh",
+          "terminal": "interactive",
+          "timeout_sec": 10
+        },
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/03-refactor/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    },
+    {
+      "id": "04-multi-file",
+      "title": "拆成头文件与多文件工程",
+      "inherit_mode": "overlay_template",
+      "chain": "c-lab",
+      "entry_file": "include/greet.h",
+      "live_state": {
+        "script": "steps/04-multi-file/state/status.sh"
+      },
+      "panels": [
+        "tutorial",
+        "editor",
+        "terminal",
+        "web-preview"
+      ],
+      "commands": [
+        {
+          "id": "run",
+          "type": "run",
+          "label": "运行",
+          "script": "steps/04-multi-file/commands/run.sh",
+          "terminal": "interactive",
+          "timeout_sec": 10
+        },
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/04-multi-file/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        },
+        {
+          "id": "preview",
+          "type": "preview",
+          "label": "预览",
+          "script": "steps/04-multi-file/commands/preview.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    },
+    {
+      "id": "05-debug",
+      "title": "用 gdb 找循环错误",
+      "inherit_mode": "template",
+      "entry_file": "buggy.c",
+      "commands": [
+        {
+          "id": "run",
+          "type": "run",
+          "label": "运行",
+          "script": "steps/05-debug/commands/run.sh",
+          "terminal": "interactive",
+          "timeout_sec": 10
+        },
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/05-debug/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    },
+    {
+      "id": "06-test-only",
+      "title": "只有检查命令的步骤",
+      "inherit_mode": "template",
+      "entry_file": "validate.c",
+      "panels": [
+        "tutorial",
+        "editor"
+      ],
+      "commands": [
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/06-test-only/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    }
+  ]
+}

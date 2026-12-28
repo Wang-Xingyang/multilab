@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From start to learning</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap" id="setup-map" data-mode="local">
+  <header class="head">
+    <span class="kicker">Setup diagram</span>
+    <h1>From start to learning</h1>
+    <p>Click a connection mode to see how the browser, player, lab machine, and data directory relate.</p>
+  </header>
+
+  <div class="modes" role="group" aria-label="Connection modes">
+    <button class="mode is-active" type="button" data-mode="local" aria-pressed="true">Local lab machine</button>
+    <button class="mode" type="button" data-mode="ssh" aria-pressed="false">Remote lab machine</button>
+    <button class="mode" type="button" data-mode="remote" aria-pressed="false">Remote access</button>
+    <button class="mode" type="button" data-mode="offline" aria-pressed="false">Offline</button>
+  </div>
+
+  <section class="stage" aria-label="Connection diagram">
+    <div class="node browser">
+      <div class="bar" aria-hidden="true">
+        <i></i><i></i><i></i>
+        <span class="url">localhost:3000</span>
+      </div>
+      <div class="browser-body">
+        <b>Browser</b>
+        <span class="muted" id="browser-role">Open the player locally</span>
+      </div>
+    </div>
+
+    <div class="link link-browser" aria-hidden="true">
+      <span class="line"></span>
+      <span class="link-label" id="link-browser-label">HTTP</span>
+    </div>
+
+    <div class="node source">
+      <div class="node-head"><span class="ico folder" aria-hidden="true"></span><b>Tutorial sources</b></div>
+      <div class="src-list">
+        <div class="src"><code>builtin-tutorials/</code><em>Default</em></div>
+        <div class="src"><code>TUTORIALS_DIR</code><em>Custom</em></div>
+        <div class="src"><code>.mlab</code><em>Import</em></div>
+      </div>
+      <span class="edge" aria-hidden="true"></span>
+    </div>
+
+    <div class="node server">
+      <div class="node-head">
+        <span class="ico play" aria-hidden="true"></span>
+        <b>Player service</b>
+        <span class="status" id="server-status">Online</span>
+      </div>
+      <div class="cmd"><code>server/</code><span class="muted">·</span><code>npm start</code></div>
+      <div class="listen"><span class="lock" aria-hidden="true"></span><code>127.0.0.1:3000</code><span class="muted">local only</span></div>
+      <div class="roles" aria-hidden="true"><i>Tutorial</i><i>Editor</i><i>Terminal</i><i>Preview</i></div>
+      <span class="edge" aria-hidden="true"></span>
+    </div>
+
+    <div class="link link-lab" aria-hidden="true">
+      <span class="line"></span>
+      <span class="link-label" id="link-lab-label">Commands / output</span>
+    </div>
+
+    <div class="node data">
+      <div class="node-head"><span class="ico disk" aria-hidden="true"></span><b>Data directory</b></div>
+      <div class="path"><code>.multilab-data/</code></div>
+      <div class="data-rows">
+        <span><code>saves/</code><em>Step saves</em></span>
+        <span><code>packages/</code><em>Imported packages</em></span>
+        <span><b class="pill">Progress</b><em>Step status</em></span>
+      </div>
+    </div>
+
+    <div class="node lab">
+      <div class="node-head">
+        <span class="ico term" aria-hidden="true"></span>
+        <b>Lab machine</b>
+        <span class="lab-state" id="lab-state">Connected</span>
+      </div>
+      <div class="lab-opts">
+        <span class="opt" data-opt="local">Local / WSL</span>
+        <span class="opt" data-opt="ssh">SSH remote</span>
+      </div>
+      <div class="lab-note">Commands and checks run here. You prepare the tools yourself.</div>
+    </div>
+  </section>
+
+  <p class="caption" aria-live="polite">
+    <strong id="caption-title">Local lab machine</strong>
+    <span id="caption-text">Open the player at 127.0.0.1:3000 on this machine. Commands and checks are sent to the local lab machine.</span>
+  </p>
+</main>
+<script>
+(function () {
+  const root = document.getElementById('setup-map');
+  const buttons = Array.from(root.querySelectorAll('.mode'));
+  const els = {
+    browserRole: document.getElementById('browser-role'),
+    browserLabel: document.getElementById('link-browser-label'),
+    labLabel: document.getElementById('link-lab-label'),
+    labState: document.getElementById('lab-state'),
+    serverStatus: document.getElementById('server-status'),
+    captionTitle: document.getElementById('caption-title'),
+    captionText: document.getElementById('caption-text'),
+  };
+  const states = {
+    local: {
+      title: 'Local lab machine',
+      text: 'Open the player at 127.0.0.1:3000 on this machine. Commands and checks are sent to the local lab machine.',
+      browserRole: 'Open the player locally',
+      browserLabel: 'HTTP',
+      labLabel: 'Commands / output',
+      labState: 'Connected',
+      serverStatus: 'Online',
+      labOpt: 'local',
+    },
+    ssh: {
+      title: 'Remote lab machine',
+      text: 'The player sends commands and checks over SSH to the remote lab machine. Tools must be ready on the remote machine.',
+      browserRole: 'Open the player locally',
+      browserLabel: 'HTTP',
+      labLabel: 'SSH commands / output',
+      labState: 'SSH connected',
+      serverStatus: 'Online',
+      labOpt: 'ssh',
+    },
+    remote: {
+      title: 'Remote access',
+      text: 'When the browser and player service are on different machines, access 127.0.0.1:3000 through an SSH tunnel. Do not expose the port to the public internet.',
+      browserRole: 'Browser on a remote computer',
+      browserLabel: 'SSH tunnel',
+      labLabel: 'Commands / output',
+      labState: 'Connect on demand',
+      serverStatus: 'Local only',
+      labOpt: null,
+    },
+    offline: {
+      title: 'Offline',
+      text: 'Without a connected lab machine you can only read tutorials and static preview pages. Run and Check stay disabled.',
+      browserRole: 'Read tutorials and previews',
+      browserLabel: 'HTTP',
+      labLabel: 'Not connected',
+      labState: 'Not connected',
+      serverStatus: 'Read-only',
+      labOpt: null,
+    },
+  };
+
+  function apply(mode) {
+    const state = states[mode] || states.local;
+    root.dataset.mode = mode;
+    buttons.forEach(btn => {
+      const active = btn.dataset.mode === mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    els.browserRole.textContent = state.browserRole;
+    els.browserLabel.textContent = state.browserLabel;
+    els.labLabel.textContent = state.labLabel;
+    els.labState.textContent = state.labState;
+    els.serverStatus.textContent = state.serverStatus;
+    els.captionTitle.textContent = state.title;
+    els.captionText.textContent = state.text;
+    root.querySelectorAll('.opt').forEach(opt => {
+      opt.classList.toggle('is-active', opt.dataset.opt === state.labOpt);
+    });
+  }
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => apply(btn.dataset.mode));
+  });
+  apply('local');
+})();
+</script>
+</body>
+</html>

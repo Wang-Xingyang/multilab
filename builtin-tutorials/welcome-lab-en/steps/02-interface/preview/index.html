@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiLab interface diagram</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <div class="board">
+  <header class="head">
+    <span class="kicker">Interface diagram</span>
+    <h1>Panels and buttons</h1>
+    <p>The diagram follows an exercise step. Numbers match the legend. Click a legend item to highlight that area of the interface.</p>
+  </header>
+
+  <section class="mock" aria-label="MultiLab interface diagram">
+    <div class="topbar">
+      <span class="tb brand" data-pin="1">
+        <span class="pin">1</span>
+        <b>Multi<span class="dot">·</span>Lab</b>
+        <i class="caret">▾</i>
+      </span>
+      <span class="tb picker" data-pin="2">
+        <span class="pin">2</span>
+        <span class="ellipsis">Welcome to MultiLab</span>
+        <i class="caret">▾</i>
+      </span>
+      <span class="tb" data-pin="3">
+        <span class="pin">3</span>
+        <span>Progress</span>
+        <i class="caret">▾</i>
+      </span>
+      <span class="spacer"></span>
+      <span class="tb" data-pin="4">
+        <span class="pin">4</span>
+        <span>Logs</span>
+        <i class="caret">▾</i>
+      </span>
+      <span class="tb" data-pin="5">
+        <span class="pin">5</span>
+        <span>Environment</span>
+        <i class="caret">▾</i>
+      </span>
+      <span class="tb toggles" data-pin="6">
+        <span class="pin">6</span>
+        <span class="mini-layout" aria-hidden="true"><i></i><i></i><i></i></span>
+        <i class="caret">▾</i>
+      </span>
+      <span class="tb icon" data-pin="7">
+        <span class="pin">7</span>
+        <span class="theme-ico" aria-hidden="true">☾</span>
+      </span>
+    </div>
+
+    <div class="main">
+      <section class="panel tutorial" data-pin="8">
+        <div class="panel-head">
+          <span class="pin">8</span>
+          <span>Tutorial panel</span>
+        </div>
+        <div class="tut-body">
+          <strong>Your first edit, run, and check</strong>
+          <p>Edit greet.sh, run the script in the terminal, then click Check to verify the result.</p>
+          <div class="code-block">
+            <div class="code-head"><span>bash</span><span class="copy">Copy</span></div>
+            <div>#!/usr/bin/env bash</div>
+            <div>echo <span class="str">"Hello, MultiLab!"</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="mid">
+        <section class="panel editor" data-pin="9">
+          <div class="tabs-bar">
+            <span class="tab active"><span class="pin">9</span>greet.sh</span>
+            <span class="tab">run.sh</span>
+            <span class="tree-btn" aria-hidden="true">▤</span>
+          </div>
+          <div class="editor-body">
+            <div class="code-area">
+              <div><span class="ln">1</span><span class="c1">#!/usr/bin/env bash</span></div>
+              <div><span class="ln">2</span>echo <span class="str">"Hello, MultiLab!"</span></div>
+              <div><span class="ln">3</span></div>
+            </div>
+            <div class="tree">
+              <div class="tree-title">File tree</div>
+              <div class="tree-item active">greet.sh</div>
+              <div class="tree-item">run.sh</div>
+            </div>
+          </div>
+          <div class="check-result">
+            <span class="ok">✓</span>
+            <b>Check results</b>
+            <span>Pass to unlock the next step</span>
+          </div>
+        </section>
+
+        <section class="panel terminal" data-pin="10">
+          <div class="panel-head">
+            <span class="pin">10</span>
+            <span>Terminal panel</span>
+          </div>
+          <div class="term">
+            <div><span class="prompt">$</span> bash greet.sh</div>
+            <div class="out">Hello, MultiLab!</div>
+            <div><span class="prompt">$</span> <span class="cursor"></span></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel preview" data-pin="11">
+        <div class="panel-head">
+          <span class="pin">11</span>
+          <span>Preview panel</span>
+        </div>
+        <div class="prev-body">
+          <div class="prev-card">
+            <div class="prev-bar"><i></i><i></i><i></i></div>
+            <div class="prev-art">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="prev-line"></div>
+            <div class="prev-line short"></div>
+          </div>
+          <span class="prev-hint">Follows light/dark theme</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer" data-pin="12">
+      <div class="foot-left">
+        <span class="pin">12</span>
+        <span class="navbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg></span>
+        <span class="dots" aria-hidden="true">
+          <i class="done"></i><i class="done"></i><i class="cur"></i><i></i>
+        </span>
+        <span class="navbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg></span>
+        <span class="stepnow">2 / 4 Interface</span>
+      </div>
+      <div class="foot-cmds">
+        <span class="fbtn primary">▶ Run</span>
+        <span class="fbtn secondary">✓ Check</span>
+        <span class="fbtn ghost">◉ Preview</span>
+        <span class="fbtn subtle">↺ Redo</span>
+        <span class="fbtn subtle">? Solution</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="legend" aria-label="Interface legend">
+    <div class="legend-head">
+      <strong>Legend</strong>
+    </div>
+    <div class="legend-grid">
+      <button class="legend-item" type="button" data-pin="1">
+        <span class="pin">1</span>
+        <span class="legend-text"><b>Brand menu</b><small>Switch interface language, open About MultiLab</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="2">
+        <span class="pin">2</span>
+        <span class="legend-text"><b>Tutorial selector</b><small>Switch tutorial packages, import a local .mlab</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="3">
+        <span class="pin">3</span>
+        <span class="legend-text"><b>Progress</b><small>View step status, export or import progress packages</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="4">
+        <span class="pin">4</span>
+        <span class="legend-text"><b>Logs</b><small>View actions recorded in this session</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="5">
+        <span class="pin">5</span>
+        <span class="legend-text"><b>Environment</b><small>Connect a local or remote lab machine, view tool versions</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="6">
+        <span class="pin">6</span>
+        <span class="legend-text"><b>Panel layout button group</b><small>Show or hide panels, open the layout editor from the arrow</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="7">
+        <span class="pin">7</span>
+        <span class="legend-text"><b>Theme button</b><small>Switch light and dark themes</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="8">
+        <span class="pin">8</span>
+        <span class="legend-text"><b>Tutorial panel</b><small>Read instructions for the current step, copy code blocks</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="9">
+        <span class="pin">9</span>
+        <span class="legend-text"><b>Editor panel</b><small>File tabs, editor, file tree, and check results</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="10">
+        <span class="pin">10</span>
+        <span class="legend-text"><b>Terminal panel</b><small>Output from commands and interactive terminal</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="11">
+        <span class="pin">11</span>
+        <span class="legend-text"><b>Preview panel</b><small>Show preview pages provided by the tutorial package</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="12">
+        <span class="pin">12</span>
+        <span class="legend-text"><b>Bottom bar</b><small>Switch steps, view progress, and use common actions</small></span>
+      </button>
+    </div>
+  </section>
+  </div>
+</main>
+<script>
+(function () {
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.legend-item'));
+  var active = null;
+  function clear() {
+    Array.prototype.forEach.call(document.querySelectorAll('.is-active'), function (el) {
+      el.classList.remove('is-active');
+    });
+    buttons.forEach(function (btn) { btn.setAttribute('aria-pressed', 'false'); });
+  }
+  buttons.forEach(function (btn) {
+    btn.setAttribute('aria-pressed', 'false');
+    btn.addEventListener('click', function () {
+      var pin = btn.getAttribute('data-pin');
+      var next = active === pin ? null : pin;
+      clear();
+      active = next;
+      if (!active) return;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-pin="' + active + '"]'), function (el) {
+        el.classList.add('is-active');
+      });
+      buttons.forEach(function (item) {
+        if (item.getAttribute('data-pin') === active) item.setAttribute('aria-pressed', 'true');
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

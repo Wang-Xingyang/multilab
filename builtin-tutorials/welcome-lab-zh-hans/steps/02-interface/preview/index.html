@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiLab 界面示意图</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <div class="board">
+  <header class="head">
+    <span class="kicker">界面示意图</span>
+    <h1>各面板与按钮的位置</h1>
+    <p>示意图按练习步骤绘制，编号对应图例，点击图例可以高亮界面中的对应位置。</p>
+  </header>
+
+  <section class="mock" aria-label="MultiLab 界面示意图">
+    <div class="topbar">
+      <span class="tb brand" data-pin="1">
+        <span class="pin">1</span>
+        <b>Multi<span class="dot">·</span>Lab</b>
+        <i class="caret">▾</i>
+      </span>
+      <span class="tb picker" data-pin="2">
+        <span class="pin">2</span>
+        <span class="ellipsis">欢迎使用 MultiLab</span>
+        <i class="caret">▾</i>
+      </span>
+      <span class="tb" data-pin="3">
+        <span class="pin">3</span>
+        <span>进度</span>
+        <i class="caret">▾</i>
+      </span>
+      <span class="spacer"></span>
+      <span class="tb" data-pin="4">
+        <span class="pin">4</span>
+        <span>日志</span>
+        <i class="caret">▾</i>
+      </span>
+      <span class="tb" data-pin="5">
+        <span class="pin">5</span>
+        <span>环境</span>
+        <i class="caret">▾</i>
+      </span>
+      <span class="tb toggles" data-pin="6">
+        <span class="pin">6</span>
+        <span class="mini-layout" aria-hidden="true"><i></i><i></i><i></i></span>
+        <i class="caret">▾</i>
+      </span>
+      <span class="tb icon" data-pin="7">
+        <span class="pin">7</span>
+        <span class="theme-ico" aria-hidden="true">☾</span>
+      </span>
+    </div>
+
+    <div class="main">
+      <section class="panel tutorial" data-pin="8">
+        <div class="panel-head">
+          <span class="pin">8</span>
+          <span>教程面板</span>
+        </div>
+        <div class="tut-body">
+          <strong>第一次编辑、运行与检查</strong>
+          <p>修改 greet.sh，在终端里运行脚本，然后点检查确认结果。</p>
+          <div class="code-block">
+            <div class="code-head"><span>bash</span><span class="copy">复制</span></div>
+            <div>#!/usr/bin/env bash</div>
+            <div>echo <span class="str">"Hello, MultiLab!"</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="mid">
+        <section class="panel editor" data-pin="9">
+          <div class="tabs-bar">
+            <span class="tab active"><span class="pin">9</span>greet.sh</span>
+            <span class="tab">run.sh</span>
+            <span class="tree-btn" aria-hidden="true">▤</span>
+          </div>
+          <div class="editor-body">
+            <div class="code-area">
+              <div><span class="ln">1</span><span class="c1">#!/usr/bin/env bash</span></div>
+              <div><span class="ln">2</span>echo <span class="str">"Hello, MultiLab!"</span></div>
+              <div><span class="ln">3</span></div>
+            </div>
+            <div class="tree">
+              <div class="tree-title">文件树</div>
+              <div class="tree-item active">greet.sh</div>
+              <div class="tree-item">run.sh</div>
+            </div>
+          </div>
+          <div class="check-result">
+            <span class="ok">✓</span>
+            <b>检查结果</b>
+            <span>通过后解锁下一步</span>
+          </div>
+        </section>
+
+        <section class="panel terminal" data-pin="10">
+          <div class="panel-head">
+            <span class="pin">10</span>
+            <span>终端面板</span>
+          </div>
+          <div class="term">
+            <div><span class="prompt">$</span> bash greet.sh</div>
+            <div class="out">Hello, MultiLab!</div>
+            <div><span class="prompt">$</span> <span class="cursor"></span></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel preview" data-pin="11">
+        <div class="panel-head">
+          <span class="pin">11</span>
+          <span>预览面板</span>
+        </div>
+        <div class="prev-body">
+          <div class="prev-card">
+            <div class="prev-bar"><i></i><i></i><i></i></div>
+            <div class="prev-art">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="prev-line"></div>
+            <div class="prev-line short"></div>
+          </div>
+          <span class="prev-hint">跟随明暗主题</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer" data-pin="12">
+      <div class="foot-left">
+        <span class="pin">12</span>
+        <span class="navbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg></span>
+        <span class="dots" aria-hidden="true">
+          <i class="done"></i><i class="done"></i><i class="cur"></i><i></i>
+        </span>
+        <span class="navbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg></span>
+        <span class="stepnow">2 / 4　界面与基本操作</span>
+      </div>
+      <div class="foot-cmds">
+        <span class="fbtn primary">▶ 运行</span>
+        <span class="fbtn secondary">✓ 检查</span>
+        <span class="fbtn ghost">◉ 预览</span>
+        <span class="fbtn subtle">↺ 重做</span>
+        <span class="fbtn subtle">? 解答</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="legend" aria-label="界面图例">
+    <div class="legend-head">
+      <strong>图例</strong>
+    </div>
+    <div class="legend-grid">
+      <button class="legend-item" type="button" data-pin="1">
+        <span class="pin">1</span>
+        <span class="legend-text"><b>品牌菜单</b><small>切换界面语言，查看关于 MultiLab</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="2">
+        <span class="pin">2</span>
+        <span class="legend-text"><b>教程选择器</b><small>切换教程包，也可以导入本地 .mlab</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="3">
+        <span class="pin">3</span>
+        <span class="legend-text"><b>进度</b><small>查看步骤状态，导出或导入进度包</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="4">
+        <span class="pin">4</span>
+        <span class="legend-text"><b>日志</b><small>查看本次会话的操作记录</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="5">
+        <span class="pin">5</span>
+        <span class="legend-text"><b>环境</b><small>连接本机或远程实验机，查看工具版本</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="6">
+        <span class="pin">6</span>
+        <span class="legend-text"><b>面板布局按钮组</b><small>显示或隐藏面板，右侧箭头打开布局编辑器</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="7">
+        <span class="pin">7</span>
+        <span class="legend-text"><b>主题按钮</b><small>切换明暗主题</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="8">
+        <span class="pin">8</span>
+        <span class="legend-text"><b>教程面板</b><small>阅读当前步骤的讲解，代码块可以复制</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="9">
+        <span class="pin">9</span>
+        <span class="legend-text"><b>编辑面板</b><small>文件标签、编辑器、文件树和检查结果</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="10">
+        <span class="pin">10</span>
+        <span class="legend-text"><b>终端面板</b><small>运行命令的输出和交互终端</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="11">
+        <span class="pin">11</span>
+        <span class="legend-text"><b>预览面板</b><small>显示教程包提供的预览页</small></span>
+      </button>
+      <button class="legend-item" type="button" data-pin="12">
+        <span class="pin">12</span>
+        <span class="legend-text"><b>底栏</b><small>切换步骤、查看进度和常用操作</small></span>
+      </button>
+    </div>
+  </section>
+  </div>
+</main>
+<script>
+(function () {
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.legend-item'));
+  var active = null;
+  function clear() {
+    Array.prototype.forEach.call(document.querySelectorAll('.is-active'), function (el) {
+      el.classList.remove('is-active');
+    });
+    buttons.forEach(function (btn) { btn.setAttribute('aria-pressed', 'false'); });
+  }
+  buttons.forEach(function (btn) {
+    btn.setAttribute('aria-pressed', 'false');
+    btn.addEventListener('click', function () {
+      var pin = btn.getAttribute('data-pin');
+      var next = active === pin ? null : pin;
+      clear();
+      active = next;
+      if (!active) return;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-pin="' + active + '"]'), function (el) {
+        el.classList.add('is-active');
+      });
+      buttons.forEach(function (item) {
+        if (item.getAttribute('data-pin') === active) item.setAttribute('aria-pressed', 'true');
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

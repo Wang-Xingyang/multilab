@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "welcome-lab-en",
+  "locale": "en",
+  "version": "1.0.0",
+  "title": "Welcome to MultiLab",
+  "description": "Learn how the MultiLab player, lab machine, and tutorial package fit together, review safety notes, review first-time setup, saves, and tutorial package sources, and complete your first edit, run, and check.",
+  "language": "shell",
+  "runtime_requirements": {
+    "platform": "linux",
+    "commands": {
+      "bash": ">=5"
+    },
+    "capabilities": ["tty", "signals"]
+  },
+  "default_panels": [
+    { "id": "tutorial", "type": "tutorial", "area": "left" },
+    { "id": "editor", "type": "editor", "area": "center" },
+    { "id": "terminal", "type": "terminal", "area": "bottom" }
+  ],
+  "steps": [
+    {
+      "id": "01-what-is-multilab",
+      "title": "What is MultiLab",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": ["tutorial", "web-preview"],
+      "commands": []
+    },
+    {
+      "id": "02-interface",
+      "title": "Interface and basic controls",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": ["tutorial", "web-preview"],
+      "commands": []
+    },
+    {
+      "id": "03-setup-and-packages",
+      "title": "First-time setup, saves, and tutorial packages",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": ["tutorial", "web-preview"],
+      "commands": []
+    },
+    {
+      "id": "04-first-run",
+      "title": "Your first edit, run, and check",
+      "inherit_mode": "template",
+      "entry_file": "greet.sh",
+      "panels": ["tutorial", "editor", "terminal"],
+      "commands": [
+        {
+          "id": "run",
+          "type": "run",
+          "label": "Run",
+          "script": "steps/04-first-run/commands/run.sh",
+          "terminal": "interactive",
+          "timeout_sec": 10
+        },
+        {
+          "id": "test",
+          "type": "test",
+          "label": "Check",
+          "script": "steps/04-first-run/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    }
+  ]
+}

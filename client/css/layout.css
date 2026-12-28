@@ -1,0 +1,214 @@
+/* ============================================================
+   主布局
+   ============================================================ */
+main { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+main > #tutorial-panel,
+main > #editor-column,
+main > #preview-column,
+main > #terminal-wrap,
+main > #notebook-panel {
+  position: absolute; box-sizing: border-box; min-width: 0; min-height: 0;
+}
+
+/* 拖拽期间统一光标并让 iframe 不吞掉鼠标事件 */
+body.is-resizing * { cursor: inherit !important; user-select: none !important; }
+body.is-resizing iframe { pointer-events: none !important; }
+
+/* 可拖拽分隔线: 视觉 1px, 命中区 6px */
+.drag-handle-v {
+  width: 6px; flex-shrink: 0; cursor: col-resize;
+  position: relative; margin: 0 -3px; z-index: var(--z-drag);
+}
+.drag-handle-v::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 2.5px; width: 1px;
+  background: var(--drag); transition: background var(--dur) var(--ease);
+}
+.drag-handle-v:hover::after, .drag-handle-v.active::after { background: var(--accent-line); }
+
+.drag-handle-h {
+  height: 6px; flex-shrink: 0; cursor: row-resize;
+  position: relative; margin: -3px 0; z-index: var(--z-drag);
+}
+.drag-handle-h::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 2.5px; height: 1px;
+  background: var(--drag); transition: background var(--dur) var(--ease);
+}
+.drag-handle-h:hover::after, .drag-handle-h.active::after { background: var(--accent-line); }
+
+/* 主布局分隔线（由切片树节点动态生成，按节点矩形绝对定位） */
+.main-splitter { position: absolute; margin: 0; z-index: var(--z-drag); }
+.main-splitter.drag-handle-v { width: 8px; height: auto; flex: none; transform: translateX(-50%); }
+.main-splitter.drag-handle-v::after { left: 3.5px; width: 1px; }
+.main-splitter.drag-handle-h { height: 8px; width: auto; flex: none; transform: translateY(-50%); }
+.main-splitter.drag-handle-h::after { top: 3.5px; height: 1px; }
+
+/* ============================================================
+   左侧: 教程面板
+   ============================================================ */
+.tutorial-panel {
+  display: flex; flex-direction: column; background: var(--surface-1);
+  min-width: 0; min-height: 0; overflow: hidden;
+}
+.tutorial-content {
+  flex: 1; overflow-y: auto; padding: 32px 34px 28px; line-height: 1.75;
+  font-size: 14px; user-select: text; cursor: auto;
+}
+
+/* 内容区允许选择和复制；播放器控件/标题栏/按钮仍保持不可选中。 */
+.test-results-body,
+.preview-output,
+#pane-logs,
+.state-card,
+.nb-md-rendered,
+.nb-code-static,
+.nb-raw-static,
+.nb-outputs,
+.preview-head-url {
+  user-select: text;
+  -webkit-user-select: text;
+}
+#pane-diagnostics,
+#pane-diagnostics .state-card,
+#devtrace-popover {
+  user-select: none;
+  -webkit-user-select: none;
+}
+#pane-diagnostics .state-detail,
+#pane-diagnostics .diag-digest {
+  user-select: text;
+  -webkit-user-select: text;
+}
+#pane-diagnostics input,
+#pane-diagnostics textarea,
+#devtrace-popover input,
+#devtrace-popover textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+#pane-diagnostics button,
+#pane-diagnostics summary,
+#pane-diagnostics label,
+#pane-diagnostics select,
+.copy-inline-btn,
+.test-results-copy {
+  user-select: none;
+  -webkit-user-select: none;
+}
+@keyframes pane-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.tutorial-content h1 {
+  font-size: 24px; line-height: 1.3; margin-bottom: 10px;
+  font-weight: 700; letter-spacing: -0.2px;
+}
+.tutorial-content h1:not(:first-child) { margin-top: 28px; }
+.tutorial-content .step-eyebrow {
+  font-size: 11px; letter-spacing: 0.06em;
+  color: var(--accent-hover); margin-bottom: 10px; font-weight: 600;
+}
+.tutorial-content h2 { font-size: 17px; margin: 26px 0 8px; font-weight: 650; }
+.tutorial-content h3 { font-size: 14.5px; margin: 18px 0 6px; font-weight: 600; color: var(--text); }
+.tutorial-content p { margin: 10px 0; color: var(--text); }
+.tutorial-content ul, .tutorial-content ol { margin: 10px 0 10px 24px; }
+.tutorial-content li { margin: 4px 0; }
+.tutorial-content code {
+  background: var(--surface-2); padding: 2px 6px; border-radius: var(--radius-xs);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--accent-hover);
+  border: 1px solid var(--border);
+}
+.tutorial-content pre {
+  background: var(--surface-2); padding: 12px 14px; border-radius: var(--radius);
+  overflow-x: auto; margin: 14px 0; border: 1px solid var(--border);
+}
+.tutorial-content pre code {
+  background: transparent; padding: 0; color: var(--text); border: none;
+  font-size: 12.5px; line-height: 1.65;
+}
+.tutorial-content .md-block {
+  position: relative; margin: 14px 0; border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--surface-2);
+}
+.tutorial-content .md-copy-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  position: absolute; top: 8px; right: 8px; z-index: 1;
+  width: 24px; height: 24px; padding: 0;
+  background: var(--surface-1); color: var(--text-dim);
+  border: 1px solid var(--border); border-radius: var(--radius-xs);
+  user-select: none; opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.tutorial-content .md-block:hover .md-copy-btn,
+.tutorial-content .md-block:focus-within .md-copy-btn,
+.tutorial-content .md-copy-btn.is-copied { opacity: 1; pointer-events: auto; }
+.tutorial-content .md-copy-btn:hover { background: var(--surface-3); color: var(--text); }
+.tutorial-content .md-block pre {
+  margin: 0; border: none; border-radius: 0; background: transparent;
+  padding: 11px 14px; padding-right: 2.5rem;
+}
+.tutorial-content blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 8px 14px; color: var(--text-dim); margin: 14px 0;
+  background: var(--accent-soft); border-radius: 0 var(--radius) var(--radius) 0;
+}
+.tutorial-content .md-card-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px; margin: 14px 0;
+}
+.tutorial-content .md-card-grid.md-card-stack { grid-template-columns: 1fr; }
+.tutorial-content .md-card {
+  padding: 10px 11px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.tutorial-content .md-card-head { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.tutorial-content .md-card-head strong { font-size: 13px; }
+.tutorial-content .md-kicker {
+  display: inline-flex; align-items: center; height: 17px; padding: 0 6px;
+  border-radius: 999px; border: 1px solid var(--accent-line);
+  background: var(--accent-soft); color: var(--accent-hover);
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+}
+.tutorial-content .md-card p { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--text-dim); }
+.tutorial-content .md-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.tutorial-content .md-tag {
+  padding: 1px 5px; border: 1px solid var(--border); border-radius: var(--radius-xs);
+  background: var(--surface-1); color: var(--text-dim);
+  font-family: var(--font-mono); font-size: 10.5px;
+}
+.tutorial-content .md-callout {
+  display: flex; flex-direction: column; gap: 3px; margin: 14px 0;
+  padding: 9px 12px; border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0; background: var(--accent-soft);
+}
+.tutorial-content .md-callout strong { font-size: 12.5px; color: var(--text); }
+.tutorial-content .md-callout span { font-size: 12.5px; line-height: 1.65; color: var(--text-dim); }
+.tutorial-content .md-callout p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--text);
+}
+.tutorial-content .md-callout p + p { margin-top: 4px; }
+.tutorial-content .md-table {
+  width: 100%; margin: 14px 0; border-collapse: collapse;
+  font-size: 12.5px; line-height: 1.5;
+}
+.tutorial-content .md-table th, .tutorial-content .md-table td {
+  padding: 6px 8px; border: 1px solid var(--border); text-align: left; vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.tutorial-content .md-table th { background: var(--surface-2); color: var(--text); font-weight: 600; }
+.tutorial-content .md-table td { color: var(--text-dim); }
+.tutorial-content .md-table th:first-child,
+.tutorial-content .md-table td:first-child { white-space: nowrap; }
+.tutorial-content .md-table tbody tr:nth-child(even) { background: var(--surface-2); }
+.tutorial-content .md-table code { font-size: 11.5px; }
+.tutorial-content a { color: var(--info); }
+.tutorial-content img { max-width: 100%; border-radius: var(--radius); }
+
+/* 教程空态 / 错误态容器（卡片样式见 workspace.css .state-card） */
+.tutorial-placeholder {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100%; padding: 0;
+}
+.tutorial-placeholder .state-card { width: 100%; max-width: 440px; }
+
+body.tutorial-collapsed #tutorial-panel,
+body.tutorial-collapsed #drag-v { display: none !important; }

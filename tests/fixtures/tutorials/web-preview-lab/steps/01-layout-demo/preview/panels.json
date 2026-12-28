@@ -1,0 +1,21 @@
+{
+  "title": "预览面板布局练习",
+  "stats": [
+    { "label": "已完成步骤", "value": "4 / 6", "tone": "accent" },
+    { "label": "拖拽分栏", "value": "可调", "tone": "success" },
+    { "label": "主题变量", "value": "实时", "tone": "accent" },
+    { "label": "滚动需求", "value": "全屏无滚动", "tone": "success" }
+  ],
+  "tasks": [
+    { "name": "静态预览自动加载", "owner": "预览面板", "status": "done" },
+    { "name": "拖拽分栏并记住比例", "owner": "主布局", "status": "done" },
+    { "name": "明暗主题同步", "owner": "播放器", "status": "done" },
+    { "name": "窄栏堆叠与宽栏分列", "owner": "预览页", "status": "doing" }
+  ],
+  "bars": [
+    { "label": "教程面板", "ratio": 0.72 },
+    { "label": "编辑面板", "ratio": 0.58 },
+    { "label": "预览面板", "ratio": 0.86 },
+    { "label": "终端面板", "ratio": 0.42 }
+  ]
+}

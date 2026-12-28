@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "welcome-lab-zh-hans",
+  "locale": "zh-Hans",
+  "version": "1.0.0",
+  "title": "欢迎使用 MultiLab",
+  "description": "认识 MultiLab 播放器、实验机与教程包的角色和安全提醒，了解新用户设置、进度存档和教程包配置，并完成第一次编辑、运行与检查。",
+  "language": "shell",
+  "runtime_requirements": {
+    "platform": "linux",
+    "commands": {
+      "bash": ">=5"
+    },
+    "capabilities": ["tty", "signals"]
+  },
+  "default_panels": [
+    { "id": "tutorial", "type": "tutorial", "area": "left" },
+    { "id": "editor", "type": "editor", "area": "center" },
+    { "id": "terminal", "type": "terminal", "area": "bottom" }
+  ],
+  "steps": [
+    {
+      "id": "01-what-is-multilab",
+      "title": "MultiLab 是什么",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": ["tutorial", "web-preview"],
+      "commands": []
+    },
+    {
+      "id": "02-interface",
+      "title": "界面与基本操作",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": ["tutorial", "web-preview"],
+      "commands": []
+    },
+    {
+      "id": "03-setup-and-packages",
+      "title": "新用户设置、存档与教程包",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": ["tutorial", "web-preview"],
+      "commands": []
+    },
+    {
+      "id": "04-first-run",
+      "title": "第一次编辑、运行与检查",
+      "inherit_mode": "template",
+      "entry_file": "greet.sh",
+      "panels": ["tutorial", "editor", "terminal"],
+      "commands": [
+        {
+          "id": "run",
+          "type": "run",
+          "label": "运行",
+          "script": "steps/04-first-run/commands/run.sh",
+          "terminal": "interactive",
+          "timeout_sec": 10
+        },
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/04-first-run/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 10
+        }
+      ]
+    }
+  ]
+}

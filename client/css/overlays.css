@@ -1,0 +1,289 @@
+/* ============================================================
+   浮层: 文件选择器 / 通用对话框
+   ============================================================ */
+.picker-overlay {
+  position: fixed; inset: 0; z-index: var(--z-overlay); display: none;
+  background: rgba(6, 10, 18, 0.55); backdrop-filter: blur(2px);
+  animation: overlay-in var(--dur) var(--ease);
+}
+@keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
+
+.picker-dropdown, .app-dialog {
+  background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg); animation: pop-in var(--dur) var(--ease);
+}
+@keyframes pop-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.98); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+.picker-dropdown {
+  position: fixed; top: 28%; left: 50%; transform: translate(-50%, -50%);
+  width: min(400px, calc(100vw - 24px)); max-height: 440px; display: flex; flex-direction: column;
+}
+.picker-header {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.picker-header .ph-label {
+  font-size: 12px; color: var(--text-dim); font-family: var(--font-mono);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.picker-header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.picker-refresh {
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim);
+  border-radius: var(--radius-sm); cursor: pointer; font-size: 11.5px; padding: 4px 9px;
+  transition: all var(--dur-fast) var(--ease); display: inline-flex; align-items: center; gap: 5px;
+}
+.picker-refresh:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-3); }
+.picker-close {
+  background: none; border: none; color: var(--text-dim); cursor: pointer;
+  font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: var(--radius-xs);
+  transition: all var(--dur-fast) var(--ease);
+}
+.picker-close:hover { color: var(--text); background: var(--surface-2); }
+.picker-body { padding: 6px; overflow-y: auto; flex: 1; }
+.picker-body .file-item {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border-radius: var(--radius-sm); cursor: pointer; font-size: 13px;
+  transition: background var(--dur-fast) var(--ease); color: var(--text);
+}
+.picker-body .file-item:hover { background: var(--surface-2); }
+.picker-body .file-item .fi-icon { color: var(--text-faint); flex-shrink: 0; }
+.picker-body .file-empty { padding: 8px; color: var(--text-faint); font-size: 13px; }
+.picker-body .file-empty:not(.error) { padding: 22px; text-align: center; }
+
+/* 对话框 (通用 app-dialog) */
+.app-dialog {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(424px, calc(100vw - 32px)); padding: 0; overflow: hidden;
+  z-index: var(--z-dialog);
+}
+.dialog-body { padding: 20px 20px 18px; }
+.dialog-body:empty { display: none; }
+.app-dialog p { font-size: 13.5px; color: var(--text-dim); line-height: 1.65; margin: 0; overflow-wrap: anywhere; }
+.app-dialog .dialog-checkbox {
+  display: flex; align-items: flex-start; gap: 8px; margin-top: 12px;
+  font-size: 13px; color: var(--text-dim); line-height: 1.5; cursor: pointer;
+}
+.app-dialog .dialog-checkbox input {
+  flex-shrink: 0; width: 15px; height: 15px; margin: 2px 0 0;
+  accent-color: var(--error); cursor: pointer;
+}
+.app-dialog .dialog-input {  width: 100%; box-sizing: border-box; margin: 12px 0 0;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13.5px;
+  font-family: var(--font-mono);
+}
+.app-dialog .dialog-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dialog-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px 12px 20px; border-top: 1px solid var(--border);
+}
+.dialog-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.app-dialog .dialog-icon {
+  width: 26px; height: 26px; flex-shrink: 0; display: inline-flex;
+  align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft); color: var(--warn);
+}
+.app-dialog .dialog-icon svg { width: 15px; height: 15px; }
+.app-dialog .dialog-icon.revoke { background: var(--error-soft); color: var(--error); }
+.app-dialog h3 { font-size: 15px; line-height: 1.4; margin: 0; font-weight: 600; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
+.dialog-actions button {
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 0 16px; min-width: 72px;
+  height: 34px; font-size: 13px;
+  transition: all var(--dur-fast) var(--ease);
+}
+.dialog-actions button:hover { border-color: var(--border-strong); background: var(--surface-3); }
+.dialog-actions button.primary {
+  background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500;
+  box-shadow: var(--shadow-sm);
+}
+.dialog-actions button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.dialog-actions button.danger {
+  background: var(--error-soft); color: var(--error); border-color: transparent;
+}
+.dialog-actions button.danger:hover { background: var(--error-soft); border-color: var(--error); }
+.dialog-actions button.danger:focus-visible { outline: 2px solid var(--error); outline-offset: 1px; }
+
+/* 关于对话框 */
+.about-overlay {
+  position: fixed; inset: 0; z-index: var(--z-overlay); display: none;
+  background: rgba(6, 10, 18, 0.55); backdrop-filter: blur(2px);
+  animation: overlay-in var(--dur) var(--ease);
+}
+.about-overlay:not([hidden]) { display: block; }
+.about-overlay[hidden] { display: none !important; }
+.about-dialog {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(470px, calc(100vw - 32px)); padding: 0; overflow: hidden;
+  z-index: var(--z-dialog);
+  background: var(--surface-1); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  animation: pop-in var(--dur) var(--ease);
+}
+.about-body { display: flex; flex-direction: column; gap: 14px; padding: 22px 22px 18px; }
+.about-brand {
+  display: flex; align-items: center; gap: 1px;
+  font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--text);
+}
+.about-brand .dot { color: var(--accent); margin: 0 1px; }
+.about-summary { font-size: 13.5px; color: var(--text-dim); line-height: 1.65; margin: 0; overflow-wrap: anywhere; }
+.about-meta {
+  display: flex; flex-direction: column; gap: 10px; margin: 0;
+  padding-top: 14px; border-top: 1px solid var(--border);
+}
+.about-row {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px;
+  align-items: start; font-size: 12.5px; line-height: 1.55;
+}
+.about-row dt { color: var(--text-dim); }
+.about-row dd {
+  margin: 0; min-width: 0; color: var(--text);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+}
+.about-row dd span { overflow-wrap: anywhere; }
+.about-row a { color: var(--accent-hover); text-decoration: none; }
+.about-row a:hover { text-decoration: underline; }
+.about-disclaimer {
+  font-size: 11.5px; line-height: 1.6; color: var(--text-faint); margin: 0;
+  padding-top: 12px; border-top: 1px solid var(--border); overflow-wrap: anywhere;
+}
+.about-foot {
+  display: flex; align-items: center; justify-content: flex-end;
+  padding: 10px 16px; border-top: 1px solid var(--border);
+}
+.about-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.about-actions button {
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 0 16px; min-width: 72px;
+  height: 34px; font-size: 13px;
+  transition: all var(--dur-fast) var(--ease);
+}
+.about-actions button:hover { border-color: var(--border-strong); background: var(--surface-3); }
+.about-actions button.primary {
+  background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500;
+  box-shadow: var(--shadow-sm);
+}
+.about-actions button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.about-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ============================================================
+   面板布局编辑器浮层（顶栏下拉浮层：拖动现有切分树）
+   ============================================================ */
+.topology-pop {
+  position: absolute; top: calc(100% + 6px); right: 0;
+  width: min(400px, calc(100vw - 24px));
+  z-index: var(--z-overlay);
+  animation: pop-in-menu var(--dur-fast) var(--ease);
+}
+.topology-pop[hidden] { display: none; }
+.topology-dialog {
+  width: 100%;
+  max-height: min(70vh, 560px);
+  display: flex; flex-direction: column;
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  outline: none;
+  overflow: hidden;
+}
+.topology-dialog [hidden] { display: none !important; }
+.topology-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px 8px; border-bottom: 1px solid var(--border);
+}
+.topology-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+.topology-body {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 12px; min-height: 0; overflow: auto;
+}
+.topology-hint { font-size: 11px; line-height: 1.5; color: var(--text-faint); }
+.topology-canvas-wrap { display: flex; justify-content: center; }
+.topology-canvas {
+  position: relative; width: min(100%, 340px); aspect-ratio: 16 / 10;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.topology-empty {
+  position: absolute; inset: 12px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-sm);
+  color: var(--text-faint); font-size: 12.5px; line-height: 1.6; padding: 16px;
+}
+.topology-block {
+  position: absolute; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-width: 0; min-height: 0; padding: 4px; overflow: hidden;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--surface-1); color: var(--text);
+  font-size: 12px; cursor: grab;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.topology-block > * { pointer-events: none; }
+.topology-block::after {
+  content: ''; position: absolute; opacity: 0; pointer-events: none;
+  background: var(--accent); transition: opacity var(--dur-fast) var(--ease);
+}
+.topology-block.drop-side-left::after { left: 0; top: 0; bottom: 0; width: 6px; opacity: 1; }
+.topology-block.drop-side-right::after { right: 0; top: 0; bottom: 0; width: 6px; opacity: 1; }
+.topology-block.drop-side-top::after { left: 0; right: 0; top: 0; height: 6px; opacity: 1; }
+.topology-block.drop-side-bottom::after { left: 0; right: 0; bottom: 0; height: 6px; opacity: 1; }
+.topology-block.is-inactive {
+  border-style: dashed; border-color: var(--border);
+  background: var(--surface-2); color: var(--text-faint);
+}
+.topology-block.is-inactive .topology-block-icon { color: var(--text-faint); }
+.topology-block:hover { border-color: var(--accent-line); background: var(--surface-3); }
+.topology-block.is-selected {
+  border-color: var(--accent); background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.topology-block.is-dragging { opacity: 0; pointer-events: none; cursor: grabbing; }
+.topology-drag-ghost {
+  position: fixed; left: -9999px; top: -9999px;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 40px; padding: 0 12px;
+  border: 1px solid var(--accent); border-radius: var(--radius-sm);
+  background: var(--surface-1); color: var(--text);
+  box-shadow: var(--shadow-md, 0 6px 18px rgba(0, 0, 0, 0.25));
+  font-size: 12px; line-height: 1; white-space: nowrap;
+  pointer-events: none;
+}
+.topology-drag-ghost-icon { display: inline-flex; width: 20px; height: 20px; color: var(--accent-hover); }
+.topology-drag-ghost-icon svg { width: 20px; height: 20px; display: block; }
+.topology-block-icon { display: inline-flex; width: 22px; height: 22px; color: var(--accent-hover); }
+.topology-block-icon svg { width: 22px; height: 22px; display: block; }
+.topology-block-label {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11px; line-height: 1.25;
+}
+.topology-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; border-top: 1px solid var(--border);
+}
+.topology-foot-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 28px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-2); color: var(--text);
+  font-size: 12px; line-height: 1; white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.topology-foot-btn:hover:not(:disabled) {
+  background: var(--surface-3); border-color: var(--border-strong);
+}
+.topology-foot-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.topology-foot-btn.primary {
+  background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500;
+}
+.topology-foot-btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover); border-color: var(--accent-hover);
+}
+.topology-foot-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 640px) {
+  .topology-foot { flex-direction: column; align-items: stretch; }
+  .topology-foot-right { justify-content: flex-end; }
+}

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C 编译管线</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">hello.c · gcc 13</p>
+      <h1>C 编译管线</h1>
+      <p class="subtitle">点击阶段或使用单步播放，观察每一步的工具、输入与产物</p>
+    </div>
+    <span class="status-pill" id="phase">idle</span>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" id="step-btn">单步</button>
+    <button type="button" id="auto-btn">自动播放</button>
+    <button type="button" class="ghost" id="reset-btn">重置</button>
+    <span class="spacer"></span>
+    <span class="counter" id="counter">0 / 6</span>
+  </div>
+
+  <section class="workspace">
+    <div class="pipeline" id="pipeline" aria-label="编译阶段"></div>
+    <aside class="inspector" id="inspector">
+      <div class="inspector-empty" id="inspector-empty">
+        <strong>等待开始</strong>
+        <span>点“单步”或任意阶段查看细节。</span>
+      </div>
+      <div class="inspector-body" id="inspector-body" hidden>
+        <div class="badge-row">
+          <span class="step-no" id="detail-no">01</span>
+          <span class="detail-name" id="detail-name"></span>
+        </div>
+        <div class="kv"><span>命令</span><code id="detail-command"></code></div>
+        <div class="kv"><span>输入</span><code id="detail-input"></code></div>
+        <div class="kv"><span>产物</span><code id="detail-output"></code></div>
+        <div class="kv"><span>耗时</span><code id="detail-time"></code></div>
+        <p class="note" id="detail-note"></p>
+        <div class="artifact"><span>产物类型</span><strong id="detail-artifact"></strong></div>
+      </div>
+    </aside>
+  </section>
+
+  <div class="progress"><i id="progress"></i></div>
+  <p class="footnote" id="footnote">gcc 的一条命令通常会依次驱动预处理、编译、汇编和链接。</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

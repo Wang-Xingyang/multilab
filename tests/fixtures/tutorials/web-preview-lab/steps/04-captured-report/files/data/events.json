@@ -1,0 +1,9 @@
+{
+  "title": "预览访问事件报告",
+  "events": [
+    { "time": "09:12", "kind": "静态预览", "detail": "自动加载 steps/.../preview/index.html", "ok": true },
+    { "time": "09:15", "kind": "生成预览", "detail": "命令写入 MULTILAB_PREVIEW_DIR", "ok": true },
+    { "time": "09:20", "kind": "实时预览", "detail": "检测到 loopback 开发服务器", "ok": true },
+    { "time": "09:26", "kind": "捕获报告", "detail": "MULTILAB_PREVIEW_HTML 输出", "ok": true }
+  ]
+}

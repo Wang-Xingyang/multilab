@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "id": "notebook-workbench-lab",
+  "version": "1.0.0",
+  "title": "笔记本工作台：单元格、输出与内核实验",
+  "description": "覆盖只读富输出、代码单元格执行、流式输出、中断与重启内核、保存与重载，以及笔记本面板与编辑/终端/预览组合的面板拓扑。",
+  "language": "python",
+  "runtime_requirements": {
+    "platform": "linux",
+    "commands": {
+      "python3": ">=3.10",
+      "bash": ">=5"
+    },
+    "packages": {
+      "python": {
+        "ipykernel": "",
+        "jupyter_client": "",
+        "numpy": ">=1.24"
+      }
+    },
+    "capabilities": ["tty", "signals"]
+  },
+  "default_panels": [
+    { "id": "tutorial", "type": "tutorial", "area": "left" },
+    { "id": "notebook", "type": "notebook", "area": "right" }
+  ],
+  "steps": [
+    {
+      "id": "01-notebook-tour",
+      "title": "只读笔记本与保存输出",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "notebook_file": "tour.ipynb",
+      "panels": ["tutorial", "notebook"],
+      "commands": []
+    },
+    {
+      "id": "02-edit-and-run",
+      "title": "编辑单元格、中断与重启内核",
+      "inherit_mode": "template",
+      "needs_edit": true,
+      "notebook_file": "analysis.ipynb",
+      "panels": ["tutorial", "notebook"],
+      "commands": []
+    },
+    {
+      "id": "03-mixed-panels",
+      "title": "混合面板与文件树",
+      "inherit_mode": "template",
+      "needs_edit": true,
+      "notebook_file": "mixed.ipynb",
+      "entry_file": "README.txt",
+      "panels": [
+        "tutorial",
+        "editor",
+        "notebook",
+        "terminal",
+        "web-preview"
+      ],
+      "commands": []
+    }
+  ]
+}

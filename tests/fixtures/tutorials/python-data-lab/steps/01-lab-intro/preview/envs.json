@@ -1,0 +1,32 @@
+{
+  "packages": ["numpy", "pandas", "matplotlib"],
+  "environments": [
+    {
+      "key": "system:python3",
+      "label": "系统 python3",
+      "type": "system",
+      "interpreter": "/usr/bin/python3",
+      "installed": { "numpy": "1.26.4", "pandas": null, "matplotlib": null }
+    },
+    {
+      "key": "conda:ds",
+      "label": "conda: ds",
+      "type": "conda",
+      "interpreter": "~/miniconda3/envs/ds/bin/python3",
+      "installed": { "numpy": "2.4.6", "pandas": "3.0.3", "matplotlib": "3.10.9" }
+    },
+    {
+      "key": "conda:ml",
+      "label": "conda: ml",
+      "type": "conda",
+      "interpreter": "~/miniconda3/envs/ml/bin/python3",
+      "installed": { "numpy": "2.4.6", "pandas": null, "matplotlib": null }
+    }
+  ],
+  "stages": [
+    { "name": "选择环境", "detail": "环境浮层下的 Python 环境下拉框" },
+    { "name": "命令执行", "detail": "scores.py / report.py 使用同一个解释器" },
+    { "name": "生成侧目录", "detail": "report.py 写入 index.html、CSS、JS、JSON、PNG" },
+    { "name": "预览渲染", "detail": "沙盒 iframe 加载相对资源并跟随主题" }
+  ]
+}

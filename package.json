@@ -1,0 +1,32 @@
+{
+  "name": "multilab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MultiLab tutorial player",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Wang-Xingyang/multilab.git"
+  },
+  "homepage": "https://github.com/Wang-Xingyang/multilab#readme",
+  "bugs": {
+    "url": "https://github.com/Wang-Xingyang/multilab/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "server"
+  ],
+  "scripts": {
+    "start": "npm --workspace multilab-server run start",
+    "dev": "npm --workspace multilab-server run dev",
+    "test": "node tests/check-copy.mjs && node tests/smoke-tests.mjs && node tests/route-tests.mjs",
+    "test:ui": "node tests/ui-tests.mjs",
+    "test:ssh": "npm --workspace multilab-server run test:ssh"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

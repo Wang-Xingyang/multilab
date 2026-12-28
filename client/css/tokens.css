@@ -1,0 +1,163 @@
+/* ============================================================
+   Design tokens
+   统一的中性冷灰工作台风格；深色为默认，light 为完整对照。
+   所有视觉走变量，避免散落 rgba 与写死圆角/颜色。
+   ============================================================ */
+:root {
+  color-scheme: dark;
+
+  /* surface 层级 */
+  --bg:          #12151b;
+  --term-bg:     #141821;
+  --surface-1:   #191d26;
+  --surface-2:   #222836;
+  --surface-3:   #2c3445;
+  --control-bg:       #2c3445;
+  --control-bg-hover: #364157;
+
+  /* 边框 */
+  --border:        #2c3444;
+  --border-strong: #3e4a5f;
+
+  /* 文字 */
+  --text:        #e8ecf4;
+  --text-dim:    #98a2b5;
+  --text-faint:  #6b768b;
+
+  /* 主色 */
+  --accent:       #4f8df7;
+  --accent-hover: #6c9fff;
+  --accent-soft:  rgba(79, 141, 247, 0.14);
+  --accent-line:  rgba(79, 141, 247, 0.55);
+  --rail-complete: #3565c7;
+  --rail-idle:     #46536b;
+
+  /* 状态色 */
+  --success:      #3ecf8e;
+  --success-soft: rgba(62, 207, 142, 0.14);
+  --error:        #f26d78;
+  --error-soft:   rgba(242, 109, 120, 0.14);
+  --error-line:   rgba(242, 109, 120, 0.55);
+  --warn:         #e8b45a;
+  --warn-soft:    rgba(232, 180, 90, 0.14);
+  --warn-line:    rgba(232, 180, 90, 0.55);
+  --info:         #6ab3ff;
+
+  /* focus */
+  --focus-ring:   rgba(79, 141, 247, 0.55);
+
+  /* 拖拽分隔线 */
+  --drag:         #2f3848;
+
+  /* radius scale */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius:    8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* shadow scale */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.52);
+
+  /* z-index scale */
+  --z-drag:    10;
+  --z-loading: 50;
+  --z-toast:   200;
+  --z-drawer:  250;
+  --z-overlay: 300;
+  --z-dialog:  320;
+
+  /* motion */
+  --ease:      cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast:  0.12s;
+  --dur:       0.18s;
+  --dur-slow:  0.28s;
+
+  --header-h: 52px;
+  --step-bar-h: 42px;
+  --tab-h: 34px;
+  --font-mono: "JetBrains Mono", "SF Mono", "Consolas", monospace;
+  --font-ui: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg:          #f3f5f9;
+  --term-bg:     #ffffff;
+  --surface-1:   #ffffff;
+  --surface-2:   #f2f5fa;
+  --surface-3:   #e6ebf4;
+  --control-bg:       var(--surface-2);
+  --control-bg-hover: var(--surface-3);
+
+  --border:        #e1e7f1;
+  --border-strong: #c9d2e1;
+
+  --text:        #18202d;
+  --text-dim:    #5f6b7e;
+  --text-faint:  #8e99ab;
+
+  --accent:       #2f6fed;
+  --accent-hover: #245ad1;
+  --accent-soft:  rgba(47, 111, 237, 0.12);
+  --accent-line:  rgba(47, 111, 237, 0.45);
+  --rail-complete: #2857bf;
+  --rail-idle:     #c3ccdc;
+
+  --success:      #0a8a5e;
+  --success-soft: rgba(10, 138, 94, 0.12);
+  --error:        #d12b3c;
+  --error-soft:   rgba(209, 43, 60, 0.10);
+  --error-line:   rgba(209, 43, 60, 0.45);
+  --warn:         #a66c00;
+  --warn-soft:    rgba(166, 108, 0, 0.12);
+  --warn-line:    rgba(166, 108, 0, 0.45);
+  --info:         #1f6f96;
+
+  --focus-ring:   rgba(47, 111, 237, 0.45);
+  --drag:         #d6dce7;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body { display: flex; flex-direction: column; }
+button, input, select, textarea { font-family: inherit; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  border-radius: var(--radius-sm);
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong); border-radius: var(--radius-pill);
+  border: 3px solid transparent; background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

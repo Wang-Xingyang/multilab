@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+dist/
+build/
+*.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local learner data and workspace dumps at repo root
+/workspace/
+sessions/
+.multilab-data/
+
+# Test output
+/tests/screenshots/
+
+# Tutorial 临时文件
+*.tmp
+*.bak
+
+# Python bytecode (e.g. docs/multilab-tutorial-skill/scripts/)
+__pycache__/
+*.py[cod]

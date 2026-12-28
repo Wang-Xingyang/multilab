@@ -1,0 +1,58 @@
+{
+  "states": [
+    {
+      "id": "blocked",
+      "label": "在线 · 未就绪",
+      "badge": "未就绪",
+      "tone": "bad",
+      "tooltip": "当前环境不满足教程要求：平台不匹配、版本不符、缺少工具或包",
+      "rows": [
+        { "name": "gcc >=13", "state": "满足", "ok": true },
+        { "name": "gdb >=99", "state": "版本不符（15.1）", "ok": false },
+        { "name": "java >=17", "state": "满足", "ok": true },
+        { "name": "perl >=5", "state": "满足", "ok": true },
+        { "name": "ffmpeg >=6", "state": "缺失", "ok": false },
+        { "name": "python:matplotlib >=3.8", "state": "缺失", "ok": false },
+        { "name": "npm:playwright >=1.40", "state": "满足", "ok": true }
+      ],
+      "platform": [
+        { "name": "darwin（实际 linux）", "state": "不匹配", "ok": false },
+        { "name": "tty / compile / debug / signals", "state": "满足", "ok": true }
+      ]
+    },
+    {
+      "id": "ready",
+      "label": "在线 · 可以运行",
+      "badge": "可以运行",
+      "tone": "ok",
+      "tooltip": "所有已声明的检查都满足",
+      "rows": [
+        { "name": "gcc >=13", "state": "满足", "ok": true },
+        { "name": "gdb >=14", "state": "满足", "ok": true },
+        { "name": "ffmpeg >=6", "state": "满足", "ok": true },
+        { "name": "python:matplotlib >=3.8", "state": "满足", "ok": true },
+        { "name": "npm:playwright >=1.40", "state": "满足", "ok": true }
+      ],
+      "platform": [
+        { "name": "linux", "state": "满足", "ok": true },
+        { "name": "tty / compile / debug / signals", "state": "满足", "ok": true }
+      ]
+    },
+    {
+      "id": "offline",
+      "label": "离线 · 只读",
+      "badge": "只读模式",
+      "tone": "dim",
+      "tooltip": "尚未连接实验机",
+      "rows": [
+        { "name": "gcc >=13", "state": "未连接实验机", "ok": null },
+        { "name": "gdb >=99", "state": "未连接实验机", "ok": null },
+        { "name": "python:matplotlib >=3.8", "state": "未连接实验机", "ok": null },
+        { "name": "npm:playwright >=1.40", "state": "未连接实验机", "ok": null }
+      ],
+      "platform": [
+        { "name": "平台与能力", "state": "未连接实验机", "ok": null }
+      ]
+    }
+  ]
+}

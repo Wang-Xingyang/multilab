@@ -1,0 +1,65 @@
+{
+  "source": "hello.c",
+  "stages": [
+    {
+      "id": "source",
+      "name": "源文件",
+      "command": "cat hello.c",
+      "input": "hello.c",
+      "output": "hello.c",
+      "time": "0.01 s",
+      "note": "C 源文件里写声明、函数和 main。",
+      "artifact": "源文本"
+    },
+    {
+      "id": "preprocess",
+      "name": "预处理",
+      "command": "gcc -E hello.c -o hello.i",
+      "input": "hello.c",
+      "output": "hello.i",
+      "time": "0.03 s",
+      "note": "展开 #include 与宏，去掉注释，得到完整编译单元。",
+      "artifact": "展开后的 C 代码"
+    },
+    {
+      "id": "compile",
+      "name": "编译",
+      "command": "gcc -S hello.i -o hello.s",
+      "input": "hello.i",
+      "output": "hello.s",
+      "time": "0.05 s",
+      "note": "把 C 翻译成目标平台汇编，编译器在前端检查语法和类型。",
+      "artifact": "汇编文本"
+    },
+    {
+      "id": "assemble",
+      "name": "汇编",
+      "command": "gcc -c hello.s -o hello.o",
+      "input": "hello.s",
+      "output": "hello.o",
+      "time": "0.02 s",
+      "note": "把汇编翻译成带符号表和重定位信息的目标文件。",
+      "artifact": "目标文件"
+    },
+    {
+      "id": "link",
+      "name": "链接",
+      "command": "gcc hello.o -o /tmp/hello",
+      "input": "hello.o + libc",
+      "output": "/tmp/hello",
+      "time": "0.04 s",
+      "note": "合并目标文件与库，解析 printf 等外部符号，生成可执行文件。",
+      "artifact": "可执行文件"
+    },
+    {
+      "id": "run",
+      "name": "运行",
+      "command": "/tmp/hello",
+      "input": "/tmp/hello",
+      "output": "stdout",
+      "time": "0.01 s",
+      "note": "操作系统加载程序，main 返回 0 表示正常结束。",
+      "artifact": "程序输出"
+    }
+  ]
+}

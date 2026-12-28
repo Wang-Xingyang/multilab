@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python 环境与预览数据流</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">python-data-lab</p>
+      <h1>环境选择与数据流</h1>
+      <p class="subtitle">选择解释器后，命令、探针和预览生成使用同一套 Python 环境</p>
+    </div>
+    <span class="pill" id="ready-pill">加载中</span>
+  </header>
+
+  <section class="layout">
+    <div class="panel">
+      <div class="panel-head"><strong>实验机上的 Python 环境</strong><span class="hint" id="env-hint">点击切换预览</span></div>
+      <div class="env-list" id="env-list"></div>
+      <div class="packages" id="packages"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><strong>数据流</strong><span class="hint">静态页面 · 主题变量实时生效</span></div>
+      <div class="stages" id="stages"></div>
+      <div class="interpreter">
+        <span>当前解释器</span>
+        <code id="interpreter"></code>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

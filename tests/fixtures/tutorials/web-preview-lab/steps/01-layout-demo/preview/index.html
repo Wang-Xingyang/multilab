@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预览面板布局练习</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">web-preview-lab · static preview</p>
+      <h1 id="title">预览面板布局练习</h1>
+      <p class="subtitle">拖动播放器分栏或切换主题，观察这个页面如何适应不同尺寸</p>
+    </div>
+    <span class="pill" id="density-pill">完整视图</span>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" id="mode-full" class="active">完整视图</button>
+    <button type="button" id="mode-compact">紧凑视图</button>
+    <button type="button" class="ghost" id="shuffle-btn">打乱看板</button>
+    <span class="spacer"></span>
+    <span class="view-size" id="view-size"></span>
+  </div>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="main">
+    <article class="card board-card">
+      <div class="card-head"><strong>布局任务看板</strong><span class="hint" id="board-count"></span></div>
+      <div class="task-list" id="task-list"></div>
+    </article>
+    <article class="card chart-card">
+      <div class="card-head"><strong>面板占用示意</strong><span class="hint">来自 panels.json</span></div>
+      <div class="bars" id="bars"></div>
+      <p class="note">实际播放器主布局由切片树和拖拽比例决定；这个预览页只演示响应式内容。</p>
+    </article>
+  </section>
+
+  <footer class="foot">当前主题由播放器通过 <code>--ml-*</code> 变量注入，页面不访问父级 DOM。</footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

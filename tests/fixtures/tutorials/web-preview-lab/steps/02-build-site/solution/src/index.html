@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div class="brand">
+      <img src="logo.svg" alt="MultiLab">
+      <div>
+        <p class="eyebrow">generated site · web-preview-lab</p>
+        <h1 id="title">{{TITLE}}</h1>
+        <p class="subtitle">页面由 generate.mjs 写入 MULTILAB_PREVIEW_DIR，并通过相对路径加载资源</p>
+      </div>
+    </div>
+    <span class="pill" id="status">加载中</span>
+  </header>
+
+  <section class="summary" id="summary"></section>
+  <section class="grid" id="tasks"></section>
+  <footer class="foot">
+    <span>所有资源加载成功：index.html、assets/style.css、assets/app.js、data.json、logo.svg</span>
+    <span id="owner"></span>
+  </footer>
+</main>
+<script src="assets/app.js"></script>
+</body>
+</html>

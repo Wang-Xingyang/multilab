@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>追踪压测静态页</title>
+<style>
+  body { margin: 0; padding: 16px; font: 13px/1.5 system-ui, sans-serif; background: var(--ml-bg, #14171d); color: var(--ml-text, #e6edf7); }
+  .card { border: 1px solid var(--ml-border, #2f3a4a); border-radius: 8px; padding: 12px; background: var(--ml-surface, #1b2230); }
+  button { margin-right: 6px; }
+  #counter { font-weight: 600; color: var(--ml-accent, #3b9ec7); }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>追踪压测静态页</h1>
+  <p>点击按钮改变状态，预览页自身不触发玩家运行时调用。</p>
+  <button id="bump">计数 +1</button>
+  <button id="reset">清零</button>
+  <p>当前计数：<span id="counter">0</span></p>
+</main>
+<script>
+  let count = 0;
+  const counter = document.getElementById('counter');
+  document.getElementById('bump').addEventListener('click', () => {
+    count += 1;
+    counter.textContent = String(count);
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    count = 0;
+    counter.textContent = '0';
+  });
+  document.documentElement.dataset.ready = '1';
+</script>
+</body>
+</html>

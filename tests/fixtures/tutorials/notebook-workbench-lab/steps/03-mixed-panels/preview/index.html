@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>混合面板预览</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">notebook-workbench-lab · 03-mixed-panels</p>
+      <h1>混合面板实验</h1>
+      <p class="subtitle">这个静态页和编辑面板、笔记本面板、终端面板、文件树同时存在，用来测试面板拓扑编辑</p>
+    </div>
+    <span class="pill" id="size-pill">--</span>
+  </header>
+  <section class="cards">
+    <article class="card">
+      <span>教程面板</span>
+      <strong>说明与步骤</strong>
+      <p>固定在左侧，可折叠。</p>
+    </article>
+    <article class="card">
+      <span>笔记本面板</span>
+      <strong>mixed.ipynb</strong>
+      <p>打开单元格，运行代码。</p>
+    </article>
+    <article class="card">
+      <span>编辑面板 + 终端面板</span>
+      <strong>README.txt</strong>
+      <p>终端可以输入自由命令。</p>
+    </article>
+    <article class="card">
+      <span>预览面板</span>
+      <strong>本页面</strong>
+      <p>跟随主题并自适应尺寸。</p>
+    </article>
+  </section>
+  <section class="panel">
+    <strong>布局编辑提示</strong>
+    <p>关闭预览面板后，这个 iframe 会消失；重新打开面板会再次加载。调整切片后点击“应用”，刷新页面应保持同一拓扑。</p>
+    <div class="legend">
+      <span>可拖拽</span>
+      <span>可重新切分</span>
+      <span>可隐藏任意面板</span>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

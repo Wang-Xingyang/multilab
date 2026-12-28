@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "id": "web-preview-lab",
+  "version": "1.0.0",
+  "title": "Web 预览实验：静态、生成、实时与捕获",
+  "description": "一份教程覆盖四种预览：包内静态页面、快照命令生成多文件侧目录、交互式开发服务器实时 URL 转发、以及捕获 HTML 报告。",
+  "language": "javascript",
+  "runtime_requirements": {
+    "platform": "linux",
+    "commands": {
+      "node": ">=18",
+      "bash": ">=5"
+    },
+    "capabilities": ["tty", "signals"]
+  },
+  "default_panels": [
+    { "id": "tutorial", "type": "tutorial", "area": "left" },
+    { "id": "editor", "type": "editor", "area": "center" },
+    { "id": "terminal", "type": "terminal", "area": "bottom" },
+    { "id": "preview", "type": "web-preview", "hidden": true }
+  ],
+  "steps": [
+    {
+      "id": "01-layout-demo",
+      "title": "静态预览页与自适应布局",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": ["tutorial", "web-preview"],
+      "commands": []
+    },
+    {
+      "id": "02-build-site",
+      "title": "生成多文件静态站点",
+      "inherit_mode": "template",
+      "entry_file": "generate.mjs",
+      "commands": [
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/02-build-site/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 15
+        },
+        {
+          "id": "preview",
+          "type": "preview",
+          "label": "预览",
+          "script": "steps/02-build-site/commands/preview.sh",
+          "terminal": "captured",
+          "timeout_sec": 15
+        }
+      ]
+    },
+    {
+      "id": "03-live-server",
+      "title": "实时预览：本地开发服务器",
+      "inherit_mode": "template",
+      "entry_file": "server.js",
+      "commands": [
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/03-live-server/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 20
+        },
+        {
+          "id": "preview",
+          "type": "preview",
+          "label": "预览",
+          "script": "steps/03-live-server/commands/preview.sh",
+          "terminal": "interactive",
+          "timeout_sec": 30
+        }
+      ]
+    },
+    {
+      "id": "04-captured-report",
+      "title": "捕获 HTML 报告与静态资源基址",
+      "inherit_mode": "template",
+      "entry_file": "render.mjs",
+      "panels": [
+        "tutorial",
+        "editor",
+        "terminal",
+        "web-preview"
+      ],
+      "commands": [
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/04-captured-report/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 15
+        },
+        {
+          "id": "preview",
+          "type": "preview",
+          "label": "预览",
+          "script": "steps/04-captured-report/commands/preview.sh",
+          "terminal": "captured",
+          "timeout_sec": 15
+        }
+      ]
+    }
+  ]
+}

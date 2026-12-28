@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>环境诊断状态示意</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">diagnostics-lab · static guide</p>
+      <h1>环境诊断状态示意</h1>
+      <p class="subtitle">切换状态查看环境浮层中的检查行、徽章和原因提示读法</p>
+    </div>
+    <span class="badge" id="badge">加载中</span>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+
+  <section class="panel">
+    <div class="tooltip" id="tooltip"></div>
+    <div class="columns">
+      <div>
+        <h2>工具与包</h2>
+        <div class="rows" id="rows"></div>
+      </div>
+      <div>
+        <h2>平台与能力</h2>
+        <div class="rows" id="platform"></div>
+      </div>
+    </div>
+  </section>
+  <footer class="foot">实际状态以播放器打开 <strong>环境</strong> 浮层后的探测结果为准；本页只是静态示意。</footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

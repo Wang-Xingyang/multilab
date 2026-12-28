@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiLab architecture</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <span class="kicker">Architecture</span>
+    <h1>How MultiLab works</h1>
+    <p>Files are organized into steps and packed into a tutorial package. The player displays and controls them, and the lab machine runs them for real in an isolated environment, then sends results back.</p>
+  </header>
+
+  <section class="diagram" aria-label="MultiLab architecture diagram">
+    <div class="stage source-stage">
+      <div class="stage-label">Content</div>
+      <div class="package">
+        <div class="node-head">
+          <span class="ico folder" aria-hidden="true"></span>
+          <b>Tutorial package</b>
+          <span class="pkg-tag">dir / .mlab</span>
+        </div>
+        <div class="pkg-list">
+          <div class="src">
+            <span class="pkg-label">Manifest</span>
+            <code>multilab.json</code>
+          </div>
+          <div class="src">
+            <span class="pkg-label">Step 1</span>
+            <span class="files">
+              <span class="file">MD</span>
+              <span class="file">HTML</span>
+              <span class="file">PY</span>
+            </span>
+          </div>
+          <div class="src">
+            <span class="pkg-label">Step 2</span>
+            <span class="files">
+              <span class="file">HTML</span>
+              <span class="file">PNG</span>
+              <span class="file">SH</span>
+            </span>
+          </div>
+        </div>
+        <p class="pkg-hint">A zip archive underneath</p>
+      </div>
+      <p class="caption">Users can ask AI to create the manifest and step files with the tutorial skill, then pack them into a tutorial package.</p>
+    </div>
+
+    <div class="connector load" aria-hidden="true">
+      <span class="msg send">
+        <span class="arrow-h">→</span>
+        <span class="arrow-v">↓</span>
+        <span class="label">Load</span>
+      </span>
+    </div>
+
+    <div class="stage player-stage">
+      <div class="stage-label">Interface</div>
+      <div class="browser">
+        <div class="browser-bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="url">MultiLab player</span>
+        </div>
+        <div class="player-screen">
+          <div class="screen-side">
+            <span class="mini-label">Step 1</span>
+            <i class="line w90"></i>
+            <i class="line w70"></i>
+            <i class="line w80"></i>
+          </div>
+          <div class="screen-main">
+            <div class="code-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="term-line">$ <span class="cursor"></span></div>
+          </div>
+        </div>
+        <div class="player-foot">
+          <span class="foot-group">
+            <span class="pbtn nav">‹ Back</span>
+            <span class="pbtn nav">Next ›</span>
+          </span>
+          <span class="foot-group">
+            <span class="pbtn run">Run</span>
+            <span class="pbtn check">Check</span>
+            <span class="pbtn ans">Solution</span>
+          </span>
+        </div>
+      </div>
+      <p class="caption">The player runs on your computer and does not execute code itself. It displays steps, edits files, saves progress, and hands Run, Check, and other actions to the lab machine.</p>
+    </div>
+
+    <div class="connector exchange">
+      <div class="msg send">
+        <span class="arrow-h">→</span>
+        <span class="arrow-v">↓</span>
+        <span class="label">Files / commands</span>
+      </div>
+      <div class="msg back">
+        <span class="arrow-h">←</span>
+        <span class="arrow-v">↑</span>
+        <span class="label">Output / results</span>
+      </div>
+    </div>
+
+    <div class="stage lab-stage">
+      <div class="stage-label">Execution</div>
+      <div class="lab">
+        <div class="lab-bar">
+          <span class="lab-title">
+            <span class="server-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+            Lab machine
+          </span>
+          <span class="lab-tag">Local / SSH</span>
+        </div>
+        <div class="terminal">
+          <div><span class="prompt">$</span> bash greet.sh</div>
+          <div class="out">Hello, MultiLab!</div>
+          <div><span class="prompt">$</span> <span class="cursor"></span></div>
+        </div>
+        <div class="lab-foot">
+          <span>Workspace files</span>
+          <span>Toolchain</span>
+          <span>Real terminal</span>
+        </div>
+      </div>
+      <p class="caption">The lab machine is an independent environment. Users prepare its runtime and toolchain themselves, and it can be on another machine. Scripts run here for real with no sandbox isolation.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "id": "python-data-lab",
+  "version": "1.0.0",
+  "title": "Python 数据分析：环境选择与图表预览",
+  "description": "练习选择实验机上的 Python 环境、检查 numpy/pandas/matplotlib 依赖，并用快照命令生成包含 PNG 图表的多文件预览页。",
+  "language": "python",
+  "runtime_requirements": {
+    "platform": "linux",
+    "commands": {
+      "python3": ">=3.10",
+      "bash": ">=5"
+    },
+    "packages": {
+      "python": {
+        "numpy": ">=1.24",
+        "pandas": ">=2.0",
+        "matplotlib": ">=3.8"
+      }
+    },
+    "capabilities": ["tty", "signals"]
+  },
+  "default_panels": [
+    { "id": "tutorial", "type": "tutorial", "area": "left" },
+    { "id": "editor", "type": "editor", "area": "center" },
+    { "id": "terminal", "type": "terminal", "area": "bottom" },
+    { "id": "preview", "type": "web-preview", "hidden": true }
+  ],
+  "steps": [
+    {
+      "id": "01-lab-intro",
+      "title": "环境选择与数据流",
+      "inherit_mode": "template",
+      "needs_edit": false,
+      "panels": ["tutorial", "web-preview"],
+      "commands": []
+    },
+    {
+      "id": "02-load-scores",
+      "title": "读取成绩并计算平均分",
+      "inherit_mode": "template",
+      "chain": "py-chart",
+      "entry_file": "scores.py",
+      "commands": [
+        {
+          "id": "run",
+          "type": "run",
+          "label": "运行",
+          "script": "steps/02-load-scores/commands/run.sh",
+          "terminal": "interactive",
+          "timeout_sec": 15
+        },
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/02-load-scores/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 15
+        }
+      ]
+    },
+    {
+      "id": "03-report-preview",
+      "title": "生成多文件图表预览",
+      "inherit_mode": "overlay_template",
+      "chain": "py-chart",
+      "entry_file": "report.py",
+      "commands": [
+        {
+          "id": "test",
+          "type": "test",
+          "label": "检查",
+          "script": "steps/03-report-preview/commands/test.sh",
+          "terminal": "captured",
+          "timeout_sec": 30
+        },
+        {
+          "id": "preview",
+          "type": "preview",
+          "label": "预览",
+          "script": "steps/03-report-preview/commands/preview.sh",
+          "terminal": "captured",
+          "timeout_sec": 30
+        }
+      ]
+    }
+  ]
+}
