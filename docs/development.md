@@ -23,6 +23,8 @@ Open:
 http://localhost:3000
 ```
 
+Windows desktop shell (Electron): `npm run desktop:dev` runs the app from the working tree and `npm run desktop:dist` packages Windows x64 installers on Windows (`electron-builder.yml`). Desktop settings (tutorial directory, runtime data directory, port) live in `config.json` under the OS user data directory (`%APPDATA%\MultiLab\config.json` on Windows, `~/.config/MultiLab/config.json` on Linux) and are editable from the MultiLab brand menu (Desktop settings) or `Ctrl+,`. On Windows the local lab is unsupported, so connect an SSH lab (for example WSL Ubuntu with `sshd`). See `docs/desktop.md`.
+
 On Linux/WSL the server boots with the `local` lab provider. On other hosts, or to use another Linux machine, open the environment popover and connect an SSH lab (host, port, username, password).
 
 The lab is a student-provided machine: this WSL/computer through the `local` provider, or a Linux machine over SSH. Do not add player features that only work on one workspace strategy.

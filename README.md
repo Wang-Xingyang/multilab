@@ -108,7 +108,7 @@ Prerequisites:
 - npm;
 - a local Linux shell (this computer or WSL) or an SSH-reachable Linux machine with the tools your tutorials need.
 
-Install dependencies from the repository root (npm workspaces installs both the server and test dependencies into one root `node_modules/`):
+Install dependencies from the repository root (npm workspaces installs the server, desktop, and test dependencies into one root `node_modules/`):
 
 ```bash
 cd multilab
@@ -129,6 +129,17 @@ Open:
 ```text
 http://localhost:3000
 ```
+
+### Windows Desktop App
+
+The repository also includes an Electron desktop shell (`desktop/`, `electron-builder.yml`) that runs the same Node player locally and shows it in its own window without an external browser.
+
+```bash
+npm run desktop:dev    # run the desktop shell from the working tree
+npm run desktop:dist   # package Windows x64 NSIS installer + portable exe (run on Windows)
+```
+
+On Windows, local labs are unavailable; connect an SSH lab (a WSL Ubuntu with `sshd`, or a remote Linux machine) from the environment popover. Desktop settings (tutorial directory, runtime data directory, port) are stored in `config.json` under the OS user data directory (`%APPDATA%\MultiLab\config.json` on Windows, `~/.config/MultiLab/config.json` on Linux) and editable from the MultiLab brand menu (Desktop settings) or `Ctrl+,`. Desktop builds run with dev tools off; `MULTILAB_DEV_TOOLS=1` in the launching environment re-enables the trace panel. `.github/workflows/windows-desktop.yml` builds installers on `windows-latest` and attaches them to `v*` tag releases; unsigned builds may show a SmartScreen warning. See `docs/desktop.md`.
 
 ## Safety and Disclaimer
 
@@ -257,6 +268,7 @@ python3 docs/multilab-tutorial-skill/scripts/unpack_mlab.py /tmp/welcome-lab-zh-
 - `docs/test-coverage.md`: P0 test hardening coverage audit, P1 diagnostics coverage, notebook coverage, and remaining opt-in/deferred checks.
 - `docs/tutorial-authoring.md`: reference guide for the `multilab.json` tutorial package format.
 - `docs/development.md`: workspace, local setup/deployment, checks, boundaries, and troubleshooting.
+- `docs/desktop.md`: Windows Electron desktop shell, settings entry, config file, and packaging.
 - `docs/terminology.md`: official Chinese and English product terminology.
 - `docs/multilab-tutorial-skill/`: self-contained Agent Skill for AI tutorial generation (`SKILL.md`, format reference, validator/pack scripts, and template); an AI agent needs only this directory.
 
@@ -265,6 +277,6 @@ Formal documentation is written in English; `docs/terminology.md` is the only bi
 ## Development Notes
 
 - New execution should go through manifest `commands[]`.
-- The lab machine is supplied by the student: this computer over a local shell or a Linux machine over SSH. The player ships as Windows and Linux Node apps.
+- The lab machine is supplied by the student: this computer over a local shell or a Linux machine over SSH. The player ships as Windows and Linux Node apps, plus an Electron desktop shell for Windows (`desktop/`).
 - Keep package scripts inside validated package paths and prefer the connected lab session for execution.
 - Prefer service boundaries: PackageService, PackageLibrary, SaveService, WorkspaceService, CommandService, SecurityPolicyService, RuntimeCoordinator, RuntimeManager, RuntimeRequirements.

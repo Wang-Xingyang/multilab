@@ -44,6 +44,10 @@
           </select>
         </div>
         <div class="brand-pop-sep"></div>
+        <button type="button" id="desktop-settings-open-btn" class="brand-pop-item" data-close-menu hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span data-i18n="desktop.openSettings"></span>
+        </button>
         <button type="button" id="about-open-btn" class="brand-pop-item" data-close-menu>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
           <span data-i18n="about.open"></span>
@@ -455,6 +459,56 @@
     <div class="about-foot">
       <div class="about-actions">
         <button type="button" id="about-close-btn" class="primary" data-i18n="about.close"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="about-overlay desktop-settings-overlay" id="desktop-settings-overlay" hidden>
+  <div class="about-dialog desktop-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="desktop-settings-title">
+    <div class="about-body">
+      <div class="about-brand" id="desktop-settings-title" data-i18n="desktop.title"></div>
+      <p class="about-summary" data-i18n="desktop.summary"></p>
+      <div class="desktop-settings-field">
+        <label for="desktop-tutorials-dir" data-i18n="desktop.tutorialsDirLabel"></label>
+        <div class="desktop-settings-row">
+          <input id="desktop-tutorials-dir" type="text" readonly autocomplete="off" spellcheck="false">
+          <button type="button" id="desktop-tutorials-dir-browse" data-i18n="desktop.browse"></button>
+          <button type="button" id="desktop-tutorials-dir-reset" data-i18n="desktop.useBundled"></button>
+        </div>
+        <p class="desktop-settings-hint" data-i18n="desktop.tutorialsDirHint"></p>
+      </div>
+      <div class="desktop-settings-field">
+        <label for="desktop-data-dir" data-i18n="desktop.dataDirLabel"></label>
+        <div class="desktop-settings-row">
+          <input id="desktop-data-dir" type="text" readonly autocomplete="off" spellcheck="false">
+          <button type="button" id="desktop-data-dir-browse" data-i18n="desktop.browse"></button>
+          <button type="button" id="desktop-data-dir-reset" data-i18n="desktop.dataDirReset"></button>
+        </div>
+        <p class="desktop-settings-hint" data-i18n="desktop.dataDirHint"></p>
+      </div>
+      <div class="desktop-settings-field">
+        <label for="desktop-port" data-i18n="desktop.portLabel"></label>
+        <input id="desktop-port" type="number" min="1024" max="65535" step="1" inputmode="numeric">
+        <p class="desktop-settings-hint" data-i18n="desktop.portHint"></p>
+      </div>
+      <dl class="about-meta">
+        <div class="about-row">
+          <dt data-i18n="desktop.configPathLabel"></dt>
+          <dd><span id="desktop-config-path"></span></dd>
+        </div>
+        <div class="about-row">
+          <dt data-i18n="desktop.appVersionLabel"></dt>
+          <dd><span id="desktop-app-version"></span></dd>
+        </div>
+      </dl>
+      <p class="desktop-settings-error" id="desktop-settings-error" role="alert" hidden></p>
+    </div>
+    <div class="about-foot desktop-settings-foot">
+      <button type="button" id="desktop-open-config-folder" class="desktop-link-btn" data-i18n="desktop.openConfigFolder"></button>
+      <div class="about-actions">
+        <button type="button" id="desktop-settings-cancel" data-i18n="desktop.cancel"></button>
+        <button type="button" id="desktop-settings-save" class="primary" data-i18n="desktop.save"></button>
       </div>
     </div>
   </div>

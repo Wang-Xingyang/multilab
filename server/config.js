@@ -7,7 +7,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
 // The server's .env is canonical regardless of the process working directory.
-dotenv.config({ path: path.join(__dirname, '.env'), quiet: true });
+// The desktop app passes its own settings via the environment (config.json),
+// so it ignores server/.env.
+if (process.env.MULTILAB_DESKTOP !== '1') {
+  dotenv.config({ path: path.join(__dirname, '.env'), quiet: true });
+}
 
 export function isLoopbackHost(host) {
   const value = String(host ?? '').trim().toLowerCase();

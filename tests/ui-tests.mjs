@@ -7730,6 +7730,120 @@ endmodule`;
     assert.equal(await commandBusy(), false);
   });
 
+  await test('桌面设置入口仅在桌面桥接存在时显示并可保存配置', async () => {
+    assert.equal(await page.evaluate(() => document.getElementById('desktop-settings-open-btn')?.hidden), true);
+    const desktopContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+      locale: 'zh-CN',
+    });
+    const desktopErrors = [];
+    await desktopContext.addInitScript(() => {
+      const listeners = [];
+      window.__desktopCalls = { saves: [], dirChoices: [], openedConfigFolder: 0 };
+      window.multilabDesktop = {
+        async getSettings() {
+          return {
+            settings: { tutorialsDir: null, runtimeDataDir: null, port: 3000 },
+            defaults: { tutorialsDir: null, runtimeDataDir: null, port: 3000 },
+            paths: {
+              configPath: 'C:\\Users\\student\\AppData\\Roaming\\MultiLab\\config.json',
+              bundledTutorials: 'C:\\Program Files\\MultiLab\\resources\\app.asar\\builtin-tutorials',
+              defaultDataDir: 'C:\\Users\\student\\AppData\\Roaming\\MultiLab\\data',
+            },
+            appVersion: '0.2.0',
+          };
+        },
+        async saveSettings(patch) {
+          window.__desktopCalls.saves.push(patch);
+          return { ok: true, settings: { ...patch } };
+        },
+        async chooseDirectory(options) {
+          window.__desktopCalls.dirChoices.push(options);
+          return window.__desktopCalls.dirChoices.length === 1 ? 'D:\\tutorials' : 'D:\\multilab-data';
+        },
+        async openConfigFolder() {
+          window.__desktopCalls.openedConfigFolder += 1;
+          return { ok: true };
+        },
+        onOpenSettings(callback) {
+          listeners.push(callback);
+          return () => {};
+        },
+        __emitOpenSettings() {
+          listeners.forEach(callback => callback());
+        },
+      };
+    });
+    const desktopPage = await desktopContext.newPage();
+    desktopPage.on('pageerror', err => desktopErrors.push(err.message));
+    try {
+      await desktopPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+      await desktopPage.waitForSelector('#step-now b', { timeout: 15000 });
+      await desktopPage.click('#brand-btn');
+      await desktopPage.waitForSelector('#brand-menu.open');
+      assert.equal(await desktopPage.locator('#desktop-settings-open-btn').isVisible(), true);
+      assert.equal(await desktopPage.locator('#desktop-settings-overlay').isHidden(), true);
+
+      await desktopPage.click('#desktop-settings-open-btn');
+      await desktopPage.waitForFunction(() => !document.getElementById('desktop-settings-overlay').hidden);
+      assert.equal(await desktopPage.evaluate(() => document.getElementById('brand-menu').classList.contains('open')), false);
+      assert.equal(
+        await desktopPage.locator('#desktop-config-path').innerText(),
+        'C:\\Users\\student\\AppData\\Roaming\\MultiLab\\config.json'
+      );
+      assert.equal(await desktopPage.locator('#desktop-app-version').innerText(), '0.2.0');
+      assert.equal(await desktopPage.locator('#desktop-port').inputValue(), '3000');
+      assert.equal(await desktopPage.locator('#desktop-tutorials-dir').inputValue(), '');
+      assert.equal(await desktopPage.locator('#desktop-data-dir').inputValue(), '');
+
+      await desktopPage.click('#desktop-tutorials-dir-browse');
+      await desktopPage.waitForFunction(
+        () => document.getElementById('desktop-tutorials-dir').value === 'D:\\tutorials'
+      );
+      await desktopPage.click('#desktop-data-dir-browse');
+      await desktopPage.waitForFunction(
+        () => document.getElementById('desktop-data-dir').value === 'D:\\multilab-data'
+      );
+      await desktopPage.fill('#desktop-port', '4123');
+      await desktopPage.click('#desktop-settings-save');
+      await desktopPage.waitForFunction(() => document.getElementById('desktop-settings-overlay').hidden);
+      let calls = await desktopPage.evaluate(() => window.__desktopCalls);
+      assert.deepEqual(calls.saves, [{
+        tutorialsDir: 'D:\\tutorials',
+        runtimeDataDir: 'D:\\multilab-data',
+        port: 4123,
+      }]);
+      assert.deepEqual(calls.dirChoices.map(item => item.title), ['选择教程目录', '选择运行时数据目录']);
+
+      await desktopPage.evaluate(() => window.multilabDesktop.__emitOpenSettings());
+      await desktopPage.waitForFunction(() => !document.getElementById('desktop-settings-overlay').hidden);
+      await desktopPage.fill('#desktop-port', '80');
+      await desktopPage.click('#desktop-settings-save');
+      assert.equal(await desktopPage.locator('#desktop-settings-error').isVisible(), true);
+      assert.ok((await desktopPage.locator('#desktop-settings-error').innerText()).includes('1024'));
+      calls = await desktopPage.evaluate(() => window.__desktopCalls);
+      assert.equal(calls.saves.length, 1);
+      await desktopPage.keyboard.press('Escape');
+      await desktopPage.waitForFunction(() => document.getElementById('desktop-settings-overlay').hidden);
+
+      await desktopPage.click('#brand-btn');
+      await desktopPage.waitForSelector('#brand-menu.open');
+      await desktopPage.click('#desktop-settings-open-btn');
+      await desktopPage.waitForFunction(() => !document.getElementById('desktop-settings-overlay').hidden);
+      await desktopPage.click('#desktop-tutorials-dir-reset');
+      await desktopPage.click('#desktop-data-dir-reset');
+      await desktopPage.fill('#desktop-port', '3000');
+      await desktopPage.click('#desktop-settings-save');
+      await desktopPage.waitForFunction(() => document.getElementById('desktop-settings-overlay').hidden);
+      calls = await desktopPage.evaluate(() => window.__desktopCalls);
+      assert.deepEqual(calls.saves.at(-1), { tutorialsDir: null, runtimeDataDir: null, port: 3000 });
+    } finally {
+      await desktopContext.close().catch(() => {});
+    }
+    assert.deepEqual(desktopErrors, []);
+  });
+
   await test('页面没有未捕获异常或 console error', async () => {
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(consoleErrors, []);

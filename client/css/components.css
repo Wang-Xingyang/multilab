@@ -48,6 +48,7 @@ header .spacer { flex: 1; min-width: 4px; }
   padding: 8px 8px; border-radius: var(--radius-sm); font-size: 12.5px;
   cursor: pointer; transition: background var(--dur-fast) var(--ease);
 }
+.brand-pop-item[hidden] { display: none; }
 .brand-pop-item:hover { background: var(--surface-2); }
 .brand-pop-item svg { color: var(--text-faint); flex-shrink: 0; }
 
@@ -171,6 +172,7 @@ header .spacer { flex: 1; min-width: 4px; }
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
   white-space: nowrap;
 }
+.hdr-btn[hidden] { display: none; }
 .hdr-btn:hover { background: var(--control-bg); color: var(--text); }
 .hdr-btn:active { background: var(--control-bg-hover); }
 .hdr-btn:disabled { opacity: 0.42; cursor: not-allowed; }

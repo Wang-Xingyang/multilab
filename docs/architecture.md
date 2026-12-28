@@ -8,6 +8,7 @@ Product direction: the player connects to a student-provided lab over SSH or loc
 docs/architecture.md          # current host/runtime/package architecture and planned work
 docs/terminology.md           # official Chinese/English product terminology
 docs/development.md           # setup, deployment, checks, troubleshooting
+docs/desktop.md               # Windows Electron desktop shell, settings, packaging
 docs/tutorial-authoring.md    # tutorial format and authoring rules
 docs/multilab-tutorial-skill/          # AI tutorial generator skill and scripts
 ```
@@ -25,7 +26,7 @@ workspace          live current-step files in the connected lab
 runtime session    local shell on this computer or an SSH session to a Linux machine
 ```
 
-The player is a Node frontend + backend on Windows or Linux. The student supplies the lab machine: this computer through a local shell, or a Linux machine over SSH.
+The player is a Node frontend + backend on Windows or Linux. The student supplies the lab machine: this computer through a local shell, or a Linux machine over SSH. On Windows, `desktop/` wraps the same server in an Electron window with a settings entry (`config.json` under the OS user data directory); the lab is connected over SSH. See `docs/desktop.md`.
 
 Host save is the source of truth. The lab only holds the current step:
 

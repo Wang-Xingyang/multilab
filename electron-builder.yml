@@ -1,0 +1,39 @@
+appId: com.wangxingyang.multilab
+productName: MultiLab
+copyright: Copyright © 2026 Xingyang Wang
+directories:
+  output: dist-desktop
+  buildResources: desktop/assets
+files:
+  - package.json
+  - desktop/main.js
+  - desktop/preload.cjs
+  - desktop/config.js
+  - desktop/assets/**
+  - server/**/*
+  - client/**/*
+  - shared/**/*
+  - builtin-tutorials/**/*
+  - "!server/.env"
+  - "!server/.env.example"
+  - "!client/js/**/*.test.js"
+asar: true
+npmRebuild: false
+win:
+  icon: desktop/assets/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: MultiLab
+  artifactName: MultiLab-${version}-win-x64-setup.${ext}
+portable:
+  artifactName: MultiLab-${version}-win-x64-portable.${ext}

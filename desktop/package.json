@@ -1,0 +1,17 @@
+{
+  "name": "multilab-desktop",
+  "productName": "MultiLab",
+  "version": "0.2.0",
+  "private": true,
+  "description": "MultiLab Windows desktop shell (Electron)",
+  "license": "MIT",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "dev": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
