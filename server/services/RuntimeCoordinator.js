@@ -161,7 +161,9 @@ export class RuntimeCoordinator {
         await this.sshRuntimeProvider.recordConnectionFailure?.(error, input);
         throw error;
       }
-      const attempt = await this.sshRuntimeProvider.prepareConnection(input);
+      const attempt = await this.sshRuntimeProvider.prepareConnection(input, {
+        acceptHostKeyFingerprint: body.acceptHostKeyFingerprint ?? null,
+      });
       try {
         await this.#prepareEnvironmentSwitch('environment-switch');
       } catch (error) {

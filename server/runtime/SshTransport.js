@@ -17,8 +17,14 @@ export function posixJoin(root, rel) {
   return rel ? `${String(root).replace(/\/$/, '')}/${rel}` : root;
 }
 
+export function normalizeHostFingerprint(value) {
+  const raw = String(value ?? '').trim().toLowerCase();
+  return /^[0-9a-f]{64}$/.test(raw) ? raw : null;
+}
+
 export async function buildAuth(connection, password, {
   knownHostFingerprint = null,
+  acceptHostKeyFingerprint = null,
   onHostKey = null,
 } = {}) {
   const cfg = sanitize(connection);
@@ -32,6 +38,7 @@ export async function buildAuth(connection, password, {
       statusCode: 400,
     });
   }
+  const acceptedFingerprint = normalizeHostFingerprint(acceptHostKeyFingerprint);
   const auth = {
     host: cfg.host,
     port: cfg.port,
@@ -42,6 +49,7 @@ export async function buildAuth(connection, password, {
     hostVerifier: (hash) => {
       if (typeof onHostKey === 'function') onHostKey(hash);
       if (!knownHostFingerprint) return true;
+      if (acceptedFingerprint && hash === acceptedFingerprint) return true;
       return hash === knownHostFingerprint;
     },
   };
@@ -60,7 +68,7 @@ export function explainSshError(error) {
   if (/Host denied \(verification failed\)|host key verification/i.test(msg)) {
     return wrap(
       'ssh_host_key_mismatch',
-      'SSH host key verification failed. The host key differs from the pinned key; remove the stale entry from ssh-known-hosts.json only if you trust the new host key.'
+      'SSH host key verification failed. The host key differs from the pinned key.'
     );
   }
   if (
@@ -118,6 +126,10 @@ export function sshConnect(auth) {
         resolve(client);
       }
     };
+    // ssh2 leaves Nagle's algorithm on. Without its native crypto binding
+    // (for example inside Electron) each packet is split into several socket
+    // writes, and Nagle plus delayed ACKs then stalls every round trip.
+    conn.once('connect', () => conn.setNoDelay(true));
     conn.on('ready', () => finish(null, conn));
     conn.on('error', error => finish(explainSshError(error)));
     conn.connect(auth);
@@ -184,6 +196,77 @@ export function sshExec(client, command, { maxOutputBytes = null } = {}) {
         settled = true;
         reject(streamError);
       });
+    });
+  });
+}
+
+export function sshExecStream(client, command, {
+  maxOutputBytes = null,
+  onStdout = null,
+  input = null,
+} = {}) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const limit = Number(maxOutputBytes);
+    const hasLimit = Number.isFinite(limit) && limit > 0;
+    client.exec(command, (error, stream) => {
+      if (error) {
+        if (!settled) {
+          settled = true;
+          reject(error);
+        }
+        return;
+      }
+      const stopRemote = () => {
+        try { stream.signal?.('TERM'); } catch { /* signal unsupported */ }
+        try { stream.close?.(); } catch { /* already closed */ }
+        try { stream.destroy?.(); } catch { /* already destroyed */ }
+      };
+      const fail = (failure) => {
+        if (settled) return;
+        settled = true;
+        stopRemote();
+        reject(failure);
+      };
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+      let stderr = '';
+      let receivedBytes = 0;
+      stream.on('data', (chunk) => {
+        if (settled) return;
+        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), 'utf8');
+        receivedBytes += buffer.length;
+        if (hasLimit && receivedBytes > limit) {
+          fail(new AppError(
+            'ssh_output_too_large',
+            `SSH command output exceeded ${limit} bytes`,
+            { statusCode: 500 }
+          ));
+          return;
+        }
+        try {
+          onStdout?.(buffer);
+        } catch (handlerError) {
+          fail(handlerError);
+        }
+      });
+      stream.stderr?.on('data', (chunk) => {
+        if (stderr.length >= 8192) return;
+        const text = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
+        stderr = `${stderr}${text}`.slice(0, 8192);
+      });
+      stream.on('error', error => fail(error));
+      stream.on('close', (code, signal) => {
+        finish({
+          exitCode: typeof code === 'number' ? code : null,
+          signal: signal || null,
+          stderr,
+        });
+      });
+      if (input !== null) stream.end(input);
     });
   });
 }

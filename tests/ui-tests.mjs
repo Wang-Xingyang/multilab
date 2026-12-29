@@ -4525,6 +4525,7 @@ endmodule`;
       isoNative.session.rcFile = path.join(isoHome, '.multilab', 'bashrc');
       const ssh = isoServices.sshRuntimeProvider;
       let sshEnsureError = null;
+      const sshCreateOptions = [];
       const stubSshSession = (session) => {
         session.prepareSession = async () => {
           if (sshEnsureError) throw sshEnsureError;
@@ -4556,7 +4557,10 @@ endmodule`;
         return session;
       };
       const createSshSession = ssh.createSession.bind(ssh);
-      ssh.createSession = (...args) => stubSshSession(createSshSession(...args));
+      ssh.createSession = (...args) => {
+        sshCreateOptions.push(args[0] || {});
+        return stubSshSession(createSshSession(...args));
+      };
       stubSshSession(ssh.session);
       isoServices.simulatedLocalProvider.session.rcFile = path.join(tmp, 'bashrc-sim');
       isoServices.nativeLocalProvider.session.rcFile = path.join(tmp, 'bashrc-local');
@@ -4699,9 +4703,45 @@ endmodule`;
       assert.equal(isoServices.sshRuntimeProvider.describeConnection().has_password, true);
       assert.equal(await transPage.locator('#ssh-disconnect').count(), 1);
       assert.equal(await transPage.locator('#diag-ssh .diag-alert').count(), 0);
+
+      const presentedFingerprint = '22'.repeat(32);
+      sshEnsureError = Object.assign(
+        new Error('SSH host key verification failed. The host key differs from the pinned key.'),
+        {
+          code: 'ssh_host_key_mismatch',
+          statusCode: 502,
+          details: {
+            expectedFingerprint: '11'.repeat(32),
+            presentedFingerprint,
+          },
+        }
+      );
+      if (!(await transPage.locator('#diag-ssh').evaluate(el => el.open))) {
+        await transPage.locator('#diag-ssh summary').click();
+      }
+      await transPage.fill('#ssh-password', 'secret');
+      await transPage.click('#ssh-connect');
+      await transPage.waitForSelector('.app-dialog', { timeout: 10000 });
+      const trustDialog = transPage.locator('.app-dialog');
+      assert.ok((await trustDialog.innerText()).includes('主机密钥已变化'));
+      assert.ok((await trustDialog.innerText()).includes('11'.repeat(32)));
+      assert.ok((await trustDialog.innerText()).includes(presentedFingerprint));
+      assert.equal(isoServices.runtimeManager.getActiveProviderKind(), 'ssh');
+      sshEnsureError = null;
+      await transPage.locator('.app-dialog button', { hasText: '信任新密钥并连接' }).click();
+      await transPage.waitForFunction(() => !document.querySelector('.app-dialog'), null, { timeout: 10000 });
+      await transPage.waitForFunction(() => (
+        document.querySelector('.diag-hero-title')?.textContent || ''
+      ).includes('已连接远程实验机'), null, { timeout: 10000 });
+      assert.ok(
+        sshCreateOptions.some(options => options.acceptHostKeyFingerprint === presentedFingerprint),
+        'retry sends the accepted fingerprint to the server'
+      );
       sshEnsureError = null;
 
-      await closeEnv();
+      if (await transPage.evaluate(() => document.getElementById('env-menu')?.classList.contains('open'))) {
+        await closeEnv();
+      }
       await transPage.click('#devtrace-btn');
       await transPage.waitForFunction(
         () => document.getElementById('devtrace-menu')?.classList.contains('open'),
@@ -7796,6 +7836,14 @@ endmodule`;
       assert.equal(await desktopPage.locator('#desktop-port').inputValue(), '3000');
       assert.equal(await desktopPage.locator('#desktop-tutorials-dir').inputValue(), '');
       assert.equal(await desktopPage.locator('#desktop-data-dir').inputValue(), '');
+      assert.equal(
+        await desktopPage.locator('#desktop-tutorials-default').innerText(),
+        '默认目录为 C:\\Program Files\\MultiLab\\resources\\app.asar\\builtin-tutorials'
+      );
+      assert.equal(
+        await desktopPage.locator('#desktop-data-default').innerText(),
+        '默认目录为 C:\\Users\\student\\AppData\\Roaming\\MultiLab\\data'
+      );
 
       await desktopPage.click('#desktop-tutorials-dir-browse');
       await desktopPage.waitForFunction(

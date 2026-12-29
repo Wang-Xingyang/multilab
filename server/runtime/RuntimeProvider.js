@@ -88,6 +88,11 @@ import { normalizeTutorialDataId } from './localShellEnv.js';
  * forward them to attachTerminal's onShellEvent callback so TerminalConnection
  * can drive the shell gate and trace without parsing terminal output.
  *
+ * Inline script API: when `inlineScriptMaxBytes` > 0 and a script fits that
+ * limit, runCaptured/attachCommand accept `{ scriptContent }` and deploy the
+ * script to the given path in the same call that runs it. Default 0 means
+ * callers deploy with uploadScript first.
+ *
  * CommandService / SaveService must not import provider-specific clients.
  *
  * File content contract: writeFiles(files, opts) accepts entries whose
@@ -149,6 +154,7 @@ export class RuntimeSession {
     this.pythonEnv = null;
     this.tutorialDataId = null;
     this.dataDir = null;
+    this.inlineScriptMaxBytes = 0;
   }
 
   setPythonEnvironment(env = null) {

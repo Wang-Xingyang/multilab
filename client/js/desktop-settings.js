@@ -11,9 +11,11 @@ let openBtn = null;
 let tutorialsInput = null;
 let tutorialsBrowse = null;
 let tutorialsReset = null;
+let tutorialsDefaultEl = null;
 let dataInput = null;
 let dataBrowse = null;
 let dataReset = null;
+let dataDefaultEl = null;
 let portInput = null;
 let configPathEl = null;
 let versionEl = null;
@@ -59,6 +61,16 @@ async function openSettings() {
     dataInput.value = settings.runtimeDataDir || '';
     dataInput.placeholder = t('desktop.dataDirDefault');
     dataInput.title = paths.defaultDataDir || '';
+    if (tutorialsDefaultEl) {
+      tutorialsDefaultEl.textContent = paths.bundledTutorials
+        ? t('desktop.defaultDir', { path: paths.bundledTutorials })
+        : '';
+    }
+    if (dataDefaultEl) {
+      dataDefaultEl.textContent = paths.defaultDataDir
+        ? t('desktop.defaultDir', { path: paths.defaultDataDir })
+        : '';
+    }
     portInput.value = settings.port != null ? String(settings.port) : '';
     configPathEl.textContent = paths.configPath || '';
     versionEl.textContent = info?.appVersion || '';
@@ -134,9 +146,11 @@ export function initDesktopSettings() {
   tutorialsInput = document.getElementById('desktop-tutorials-dir');
   tutorialsBrowse = document.getElementById('desktop-tutorials-dir-browse');
   tutorialsReset = document.getElementById('desktop-tutorials-dir-reset');
+  tutorialsDefaultEl = document.getElementById('desktop-tutorials-default');
   dataInput = document.getElementById('desktop-data-dir');
   dataBrowse = document.getElementById('desktop-data-dir-browse');
   dataReset = document.getElementById('desktop-data-dir-reset');
+  dataDefaultEl = document.getElementById('desktop-data-default');
   portInput = document.getElementById('desktop-port');
   configPathEl = document.getElementById('desktop-config-path');
   versionEl = document.getElementById('desktop-app-version');

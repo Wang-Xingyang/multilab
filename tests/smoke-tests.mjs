@@ -75,7 +75,9 @@ import {
   resolveToolProbe,
   toolVersionFromResult,
 } from '../server/runtime/ToolProbe.js';
-import { buildAuth, explainSshError, sftpWalk } from '../server/runtime/SshTransport.js';
+import ssh2 from 'ssh2';
+import { buildAuth, explainSshError, sftpWalk, sshConnect, sshExecStream } from '../server/runtime/SshTransport.js';
+import { readSshWorkspaceTar, tarWorkspaceWriteCommand } from '../server/runtime/SshWorkspaceArchive.js';
 import { EnvironmentPreferenceStore } from '../server/services/EnvironmentPreferenceStore.js';
 import { RuntimeManager } from '../server/runtime/RuntimeManager.js';
 import { bootRuntime, logBootBanner } from '../server/boot.js';
@@ -93,7 +95,7 @@ import {
   packageVersionFromResult,
 } from '../server/runtime/PackageProbe.js';
 import { LANG_BY_EXT, languageForFileName } from '../shared/language.js';
-import { renderDiagnosticsView } from '../client/js/views/diagnosticsView.js';
+import { renderDiagnosticsView, renderSshFormView } from '../client/js/views/diagnosticsView.js';
 import {
   capturedTimeoutMs,
   describeProbe,
@@ -2072,6 +2074,13 @@ await test('SSH auth verifies pinned host keys and supports trust-on-first-use',
   );
   assert.equal(pinned.hostVerifier('bb'.repeat(32)), true, 'matching pinned key is accepted');
   assert.equal(pinned.hostVerifier('cc'.repeat(32)), false, 'changed host key is rejected');
+  const trusted = await buildAuth(
+    { host: 'lab.example', port: 2222, username: 'student' },
+    'secret',
+    { knownHostFingerprint: 'bb'.repeat(32), acceptHostKeyFingerprint: 'cc'.repeat(32) }
+  );
+  assert.equal(trusted.hostVerifier('cc'.repeat(32)), true, 'explicitly trusted new key is accepted');
+  assert.equal(trusted.hostVerifier('dd'.repeat(32)), false, 'other changed keys are still rejected');
   await assert.rejects(
     () => buildAuth({ host: 'lab.example', username: 'student' }, ''),
     error => error.code === 'ssh_auth_missing'
@@ -11840,6 +11849,202 @@ await test('SSH sftpWalk keeps binary file content as raw bytes', async () => {
   );
 });
 
+function makeTarHeader(name, {
+  type = '0',
+  size = 0,
+  linkname = '',
+  mode = type === '5' ? 0o755 : 0o644,
+} = {}) {
+  const header = Buffer.alloc(512);
+  header.write(name, 0, 100, 'utf8');
+  header.write(`${mode.toString(8).padStart(7, '0')}\0`, 100, 8, 'ascii');
+  header.write('0000000\0', 108, 8, 'ascii');
+  header.write('0000000\0', 116, 8, 'ascii');
+  header.write(`${size.toString(8).padStart(11, '0')}\0`, 124, 12, 'ascii');
+  header.write(`${Math.floor(Date.now() / 1000).toString(8).padStart(11, '0')}\0`, 136, 12, 'ascii');
+  header.fill(0x20, 148, 156);
+  header.write(type, 156, 1, 'ascii');
+  if (linkname) header.write(linkname, 157, 100, 'utf8');
+  header.write('ustar\0', 257, 6, 'ascii');
+  header.write('00', 263, 2, 'ascii');
+  let checksum = 0;
+  for (const byte of header) checksum += byte;
+  header.write(`${checksum.toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii');
+  return header;
+}
+
+function makeTarArchive(entries) {
+  const chunks = [];
+  for (const entry of entries) {
+    const content = entry.content === undefined
+      ? Buffer.alloc(0)
+      : (Buffer.isBuffer(entry.content) ? entry.content : Buffer.from(String(entry.content), 'utf8'));
+    const name = entry.type === 'dir' && !entry.name.endsWith('/') ? `${entry.name}/` : entry.name;
+    chunks.push(makeTarHeader(name, {
+      type: entry.type === 'dir' ? '5' : entry.type === 'symlink' ? '2' : '0',
+      size: entry.type === 'dir' || entry.type === 'symlink' ? 0 : content.length,
+      linkname: entry.linkname || '',
+    }));
+    if (content.length) {
+      chunks.push(content);
+      const padding = (512 - (content.length % 512)) % 512;
+      if (padding) chunks.push(Buffer.alloc(padding));
+    }
+  }
+  chunks.push(Buffer.alloc(1024));
+  return Buffer.concat(chunks);
+}
+
+function makeArchiveStreamClient({
+  archive = Buffer.alloc(0),
+  exitCode = 0,
+  stderr = '',
+  emitError = null,
+  sftpTree = null,
+  sftpPayloads = null,
+} = {}) {
+  const commands = [];
+  let sftpCalls = 0;
+  const client = {
+    exec(command, callback) {
+      commands.push(command);
+      const stream = new EventEmitter();
+      stream.stderr = new EventEmitter();
+      stream.destroyed = false;
+      stream.destroy = () => { stream.destroyed = true; };
+      stream.close = () => {};
+      stream.signal = () => {};
+      callback(null, stream);
+      queueMicrotask(() => {
+        if (emitError) {
+          stream.emit('error', emitError);
+          return;
+        }
+        for (let offset = 0; offset < archive.length; offset += 37) {
+          stream.emit('data', archive.subarray(offset, offset + 37));
+        }
+        if (stderr) stream.stderr.emit('data', Buffer.from(stderr, 'utf8'));
+        stream.emit('close', exitCode);
+      });
+      return stream;
+    },
+    sftp(callback) {
+      sftpCalls += 1;
+      const sftp = {
+        readdir(dir, cb) {
+          const list = sftpTree?.get(dir);
+          if (!list) cb(Object.assign(new Error('missing'), { code: 2 }));
+          else cb(null, list);
+        },
+        createReadStream(filePath) {
+          const stream = new EventEmitter();
+          const chunks = sftpPayloads?.get(filePath) || [];
+          setImmediate(() => {
+            for (const chunk of chunks) stream.emit('data', chunk);
+            stream.emit('end');
+          });
+          return stream;
+        },
+        end() {},
+      };
+      queueMicrotask(() => callback(null, sftp));
+    },
+  };
+  return { client, commands, get sftpCalls() { return sftpCalls; } };
+}
+
+function sessionForReadFiles(client, workspaceLink = '/home/lab/ws') {
+  const session = new SshRuntimeSession({ provider: null, logicalWorkspace: '/home/student/workspace' });
+  session.ready = true;
+  session.remoteHome = '/home/lab';
+  session.workspaceLink = workspaceLink;
+  session.client = client;
+  return session;
+}
+
+await test('SSH readFiles reads one tar archive with binary content, empty dirs, and skips symlinks', async () => {
+  const binary = Buffer.from([0x00, 0xde, 0xad, 0xbe, 0xef, 0x80, 0x01]);
+  const archive = makeTarArchive([
+    { name: './', type: 'dir' },
+    { name: './dir', type: 'dir' },
+    { name: './empty', type: 'dir' },
+    { name: './dir/note with space.txt', content: 'plain text\n' },
+    { name: './data.bin', content: binary },
+    { name: './link', type: 'symlink', linkname: '/etc/passwd' },
+    { name: './linkdir', type: 'symlink', linkname: '/tmp' },
+  ]);
+  const fake = makeArchiveStreamClient({
+    archive,
+    sftpTree: new Map(),
+  });
+  const session = sessionForReadFiles(fake.client);
+  const files = await session.readFiles();
+  assert.deepEqual(fake.commands, [`tar -C '/home/lab/ws' -cf - .`]);
+  assert.equal(fake.sftpCalls, 0, 'tar success must not open an SFTP snapshot');
+  assert.deepEqual(
+    files.filter(file => file.type === 'dir').map(file => file.name).sort(),
+    ['dir', 'empty']
+  );
+  const note = files.find(file => file.name === 'dir/note with space.txt');
+  assert.ok(Buffer.isBuffer(note.content));
+  assert.equal(note.content.toString('utf8'), 'plain text\n');
+  const data = files.find(file => file.name === 'data.bin');
+  assert.ok(Buffer.isBuffer(data.content));
+  assert.deepEqual(data.content, binary);
+  assert.equal(files.some(file => file.name === 'link' || file.name === 'linkdir'), false);
+  assert.equal(files.some(file => file.name === '' || file.name.startsWith('./')), false);
+});
+
+await test('SSH readFiles falls back to SFTP when tar fails, is missing, or sends invalid data', async () => {
+  const sftpTree = new Map([
+    ['/home/lab/ws', [
+      { filename: 'base.txt', longname: '-rw-r--r-- 1 lab lab 5 Jan 1 00:00 base.txt' },
+    ]],
+  ]);
+  const sftpPayloads = new Map([
+    ['/home/lab/ws/base.txt', [Buffer.from('base\n')]],
+  ]);
+  const partialArchive = makeTarArchive([
+    { name: './partial.txt', content: 'partial\n' },
+  ]);
+  const cases = [
+    { label: 'non-zero exit', archive: partialArchive, exitCode: 1, stderr: 'file changed as we read it' },
+    { label: 'tar missing', archive: Buffer.alloc(0), exitCode: 127, stderr: 'tar: command not found' },
+    { label: 'malformed archive', archive: Buffer.from('not a tar archive '.repeat(80)), exitCode: 0 },
+    { label: 'exec error', archive: Buffer.alloc(0), emitError: new Error('channel closed') },
+  ];
+  for (const fixture of cases) {
+    const fake = makeArchiveStreamClient({
+      ...fixture,
+      sftpTree,
+      sftpPayloads,
+    });
+    const files = await sessionForReadFiles(fake.client).readFiles();
+    assert.equal(fake.sftpCalls, 1, `${fixture.label} must fall back to sftpWalk`);
+    assert.deepEqual(files.map(file => file.name), ['base.txt'], `${fixture.label} must not leak partial archive entries`);
+    assert.equal(files[0].content.toString('utf8'), 'base\n');
+  }
+});
+
+await test('SSH workspace archive rejects traversal paths and enforces extracted size limits', async () => {
+  const traversal = makeTarArchive([
+    { name: './../evil.txt', content: 'no\n' },
+  ]);
+  const traversalClient = makeArchiveStreamClient({ archive: traversal });
+  await assert.rejects(
+    () => readSshWorkspaceTar(traversalClient.client, '/home/lab/ws'),
+    error => error.code === 'ssh_workspace_archive_invalid' || /TAR_/.test(error.code || '')
+  );
+  const oversized = makeTarArchive([
+    { name: './big.txt', content: '12345' },
+  ]);
+  const sizeClient = makeArchiveStreamClient({ archive: oversized });
+  await assert.rejects(
+    () => readSshWorkspaceTar(sizeClient.client, '/home/lab/ws', { maxExtractedBytes: 4 }),
+    error => error.code === 'ssh_workspace_too_large'
+  );
+});
+
 await test('copy-strategy workspace activation and flush preserve binary bytes', async () => {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'multilab-binary-copy-'));
   try {
@@ -12019,6 +12224,378 @@ await test('binary templates and solutions survive package load, application, an
     const reset = await saveService.resetStepState('binary-lab', '01-intro');
     assert.equal(reset.files.find(file => file.name === 'data.bin').binary, true);
     assert.deepEqual(await fs.readFile(path.join(dest, 'data.bin')), templateBinary);
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+/** In-process SSH server whose exec channels run in a local bash. */
+async function startLocalSshServer() {
+  const { private: hostKey } = ssh2.utils.generateKeyPairSync('ecdsa', { bits: 256 });
+  const commands = [];
+  const connections = new Set();
+  const server = new ssh2.Server({ hostKeys: [hostKey] }, (conn) => {
+    connections.add(conn);
+    conn.on('error', () => {});
+    conn.on('close', () => connections.delete(conn));
+    conn.on('authentication', ctx => ctx.accept());
+    conn.on('ready', () => {
+      conn.on('session', (accept) => {
+        const session = accept();
+        session.on('pty', acceptPty => acceptPty?.());
+        session.on('sftp', (_accept, reject) => reject());
+        session.on('exec', (acceptExec, _reject, info) => {
+          commands.push(info.command);
+          const stream = acceptExec();
+          const child = spawn('bash', ['-c', info.command], { stdio: ['pipe', 'pipe', 'pipe'] });
+          child.stdin.on('error', () => {});
+          stream.pipe(child.stdin);
+          child.stdout.pipe(stream, { end: false });
+          child.stderr.pipe(stream.stderr, { end: false });
+          child.on('close', (code) => {
+            stream.exit(code ?? 1);
+            stream.end();
+          });
+        });
+      });
+    });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return {
+    commands,
+    auth: { host: '127.0.0.1', port: server.address().port, username: 'lab', password: 'x' },
+    async close() {
+      for (const conn of connections) conn.end();
+      await new Promise(resolve => server.close(resolve));
+    },
+  };
+}
+
+await test('SSH form prefills default host and username on desktop', () => {
+  const desktop = renderSshFormView(
+    { host: '', port: 22, username: '' },
+    { platform: 'win32', local_lab_supported: false }
+  );
+  assert.match(desktop, /id="ssh-host"[^>]*value="127\.0\.0\.1"/);
+  assert.match(desktop, /id="ssh-user"[^>]*value="student"/);
+  assert.equal(desktop.includes('placeholder="例如'), false);
+  assert.ok(desktop.includes('没有本机实验机'));
+  assert.equal(desktop.includes('Docker'), false);
+  assert.equal(desktop.includes('diag-note-warn'), false);
+  const saved = renderSshFormView(
+    { host: 'lab.example', port: 2222, username: 'lab' },
+    { platform: 'win32', local_lab_supported: false }
+  );
+  assert.match(saved, /id="ssh-host"[^>]*value="lab\.example"/);
+  assert.match(saved, /id="ssh-user"[^>]*value="lab"/);
+  const linux = renderSshFormView(
+    { host: '', port: 22, username: '' },
+    { platform: 'linux', local_lab_supported: true }
+  );
+  assert.match(linux, /id="ssh-host"[^>]*value=""/);
+  assert.match(linux, /id="ssh-user"[^>]*value=""/);
+});
+
+await test('SSH host key mismatch reports both fingerprints and accepts explicit trust', async () => {
+  const server = await startLocalSshServer();
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'multilab-ssh-mismatch-'));
+  try {
+    const store = new SshConnectionStore({ runtimeStateDir: tmp });
+    await store.rememberKnownHost(server.auth, 'ab'.repeat(32));
+    const provider = new SshRuntimeProvider({ connectionStore: store });
+    let mismatch = null;
+    try {
+      await provider.prepareConnection({ ...server.auth, password: 'x' });
+    } catch (error) {
+      mismatch = error;
+    }
+    assert.equal(mismatch?.code, 'ssh_host_key_mismatch');
+    assert.equal(mismatch.details?.expectedFingerprint, 'ab'.repeat(32));
+    assert.match(mismatch.details?.presentedFingerprint || '', /^[0-9a-f]{64}$/);
+    assert.notEqual(mismatch.details.presentedFingerprint, 'ab'.repeat(32));
+
+    let trustedError = null;
+    try {
+      await provider.prepareConnection(
+        { ...server.auth, password: 'x' },
+        { acceptHostKeyFingerprint: mismatch.details.presentedFingerprint }
+      );
+    } catch (error) {
+      trustedError = error;
+    }
+    assert.notEqual(trustedError?.code, 'ssh_host_key_mismatch');
+    assert.equal(
+      await provider.knownHostFingerprint(server.auth),
+      mismatch.details.presentedFingerprint,
+      'trusted key replaces the stale pin'
+    );
+  } finally {
+    await server.close();
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+await test('sshConnect enables TCP_NODELAY on the SSH socket', async () => {
+  const server = await startLocalSshServer();
+  const original = ssh2.Client.prototype.setNoDelay;
+  const calls = [];
+  ssh2.Client.prototype.setNoDelay = function spy(value) {
+    calls.push(value);
+    return original.call(this, value);
+  };
+  try {
+    const client = await sshConnect(server.auth);
+    assert.deepEqual(calls, [true]);
+    client.end();
+  } finally {
+    ssh2.Client.prototype.setNoDelay = original;
+    await server.close();
+  }
+});
+
+await test('SSH writeFiles sends the workspace as one tar transfer', async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "multilab-tar-write-'"));
+  const server = await startLocalSshServer();
+  const client = await sshConnect(server.auth);
+  try {
+    const real = path.join(tmp, 'real');
+    const link = path.join(tmp, 'ws');
+    await fs.mkdir(real);
+    await fs.symlink(real, link);
+    await fs.writeFile(path.join(real, 'stale.txt'), 'stale');
+    const session = sessionForReadFiles(client, link);
+    const binary = crypto.randomBytes(3 * 1024 * 1024 + 7);
+    const longName = `${'d'.repeat(90)}/${'f'.repeat(120)}.txt`;
+    const files = [
+      { name: 'empty-dir', type: 'dir' },
+      { name: 'empty.txt', content: '' },
+      { name: 'a/b/note with space.txt', content: 'hello\n' },
+      { name: '中文目录/说明.md', content: '你好\n' },
+      { name: longName, content: 'long\n' },
+      { name: 'data.bin', content: binary.toString('base64'), encoding: 'base64' },
+    ];
+    await session.writeFiles(files);
+    assert.equal(server.commands.length, 1, 'clearing and writing share one SSH call');
+    assert.equal((await fs.stat(path.join(real, 'data.bin'))).mode & 0o777, 0o644 & ~process.umask());
+    const read = await session.readFiles();
+    const byName = new Map(read.map(file => [file.name, file]));
+    assert.equal(byName.has('stale.txt'), false);
+    assert.equal(byName.get('empty-dir').type, 'dir');
+    assert.equal(byName.get('empty.txt').content.length, 0);
+    assert.equal(byName.get('a/b/note with space.txt').content.toString(), 'hello\n');
+    assert.equal(byName.get('中文目录/说明.md').content.toString(), '你好\n');
+    assert.equal(byName.get(longName).content.toString(), 'long\n');
+    assert.ok(byName.get('data.bin').content.equals(binary));
+
+    await session.writeFiles([{ name: 'extra.txt', content: 'x' }], { clear: false });
+    assert.equal(await fs.readFile(path.join(real, longName), 'utf8'), 'long\n');
+    assert.equal(await fs.readFile(path.join(real, 'extra.txt'), 'utf8'), 'x');
+
+    const before = server.commands.length;
+    await assert.rejects(
+      () => session.writeFiles([{ name: 'ok.txt', content: '' }, { name: '../bad', content: '' }]),
+      error => error.code === 'invalid_workspace_path'
+    );
+    assert.equal(server.commands.length, before, 'invalid paths are rejected before touching the lab');
+
+    const truncated = await sshExecStream(
+      client,
+      tarWorkspaceWriteCommand(link, { bytes: 2048 }),
+      { input: Buffer.alloc(512) }
+    );
+    assert.notEqual(truncated.exitCode, 0);
+    assert.equal(await fs.readFile(path.join(real, 'extra.txt'), 'utf8'), 'x', 'a truncated archive keeps the workspace');
+
+    await session.writeFiles([]);
+    assert.deepEqual(await fs.readdir(real), []);
+  } finally {
+    client.end();
+    await server.close();
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+await test('SSH writeFiles falls back to SFTP when the tar transfer fails', async () => {
+  const fake = makeArchiveStreamClient({ exitCode: 127, stderr: 'tar: not found' });
+  const written = new Map();
+  fake.client.sftp = (callback) => callback(null, {
+    mkdir(_dir, cb) { cb(null); },
+    createWriteStream(dest) {
+      const stream = new EventEmitter();
+      stream.end = (content) => {
+        written.set(dest, Buffer.from(content));
+        setImmediate(() => stream.emit('close'));
+      };
+      return stream;
+    },
+    end() {},
+  });
+  await sessionForReadFiles(fake.client).writeFiles([{ name: 'dir/a.txt', content: 'abc' }]);
+  assert.equal(fake.commands.length, 2);
+  assert.match(fake.commands[1], /rm -rf/);
+  assert.equal(written.get('/home/lab/ws/dir/a.txt').toString(), 'abc');
+});
+
+await test('SSH runCaptured and attachCommand deploy inline scripts in the same call', async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'multilab-inline-'));
+  const server = await startLocalSshServer();
+  const client = await sshConnect(server.auth);
+  const tmpScript = `/tmp/multilab-inline-${crypto.randomUUID()}.sh`;
+  try {
+    const ws = path.join(tmp, 'ws');
+    await fs.mkdir(ws);
+    const session = sessionForReadFiles(client, ws);
+    assert.ok(session.inlineScriptMaxBytes > 0);
+    assert.equal(new RuntimeSession().inlineScriptMaxBytes, 0);
+    const script = `echo "$0|$ML_INLINE|${CANONICAL_WORKSPACE}"\necho "it's \\$HOME 100% 中文"\nexit 3\n`;
+    const expected = `${tmpScript}|yes|${ws}\nit's $HOME 100% 中文\n`;
+    const result = await session.runCaptured(tmpScript, {
+      timeoutMs: 5000,
+      env: { ML_INLINE: 'yes' },
+      scriptContent: script,
+    });
+    assert.equal(result.stdout, expected);
+    assert.equal(result.exitCode, 3);
+    assert.equal(server.commands.length, 1);
+    assert.equal(await fs.readFile(tmpScript, 'utf8'), script.replace(CANONICAL_WORKSPACE, ws));
+    assert.equal((await fs.stat(tmpScript)).mode & 0o777, 0o755);
+
+    const nested = path.join(tmp, 'nested', 'run.sh');
+    let output = '';
+    const code = await new Promise((resolve, reject) => {
+      session.attachCommand(nested, {
+        scriptContent: 'echo interactive\nexit 5\n',
+        onOutput: chunk => { output += chunk; },
+        onDone: resolve,
+      }).catch(reject);
+    });
+    assert.equal(output, 'interactive\n');
+    assert.equal(code, 5);
+    assert.equal(server.commands.length, 2);
+
+    const empty = await session.runCaptured(tmpScript, { scriptContent: '' });
+    assert.equal(empty.exitCode, 0, 'an empty inline script replaces the previous one');
+
+    await fs.writeFile(path.join(tmp, 'blocker'), '');
+    const blocked = await session.runCaptured(path.join(tmp, 'blocker', 'x.sh'), { scriptContent: 'echo no' });
+    assert.notEqual(blocked.exitCode, 0);
+    assert.equal(blocked.stdout, '');
+  } finally {
+    client.end();
+    await server.close();
+    await fs.rm(tmpScript, { force: true });
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+await test('CommandService inlines scripts when supported and reuses a ready workspace', async () => {
+  const script = '#!/bin/bash\ntrue\n';
+  const run = async ({ limit, deployment = null, terminal = 'captured' }) => {
+    const seen = { uploads: 0, opts: null, activation: null };
+    const session = {
+      inlineScriptMaxBytes: limit,
+      tempScriptPath(step, command) { return `/tmp/${step}.${command}.sh`; },
+      async uploadScript() { seen.uploads += 1; },
+      async setTutorialDataId() {},
+      async runCaptured(_path, opts) {
+        seen.opts = opts;
+        return { stdout: '', stderr: '', exitCode: 0 };
+      },
+      async attachCommand(_path, opts) {
+        seen.opts = opts;
+        return { write() {}, interrupt() {}, async resize() {}, close() {} };
+      },
+    };
+    const service = new CommandService({
+      packageService: {
+        async getStepCommandScript() {
+          return { command: { id: 'run', type: 'run', terminal }, script };
+        },
+      },
+      runtimeSession: session,
+      scriptDeployment: deployment,
+      saveService: createNoopSaveService({
+        activateActiveStepWorkspace: async (args) => { seen.activation = args; },
+      }),
+    });
+    const args = { tutorial: 'lab', step: '01', command: 'run' };
+    if (terminal === 'captured') await service.runCapturedCommand(args);
+    else await service.runInteractiveCommand(args);
+    assert.equal(seen.activation.reuseReady, true);
+    return seen;
+  };
+  for (const terminal of ['captured', 'interactive']) {
+    for (const deployment of [null, new CommandScriptDeployment()]) {
+      const inlined = await run({ limit: 1024, deployment, terminal });
+      assert.equal(inlined.uploads, 0);
+      assert.equal(inlined.opts.scriptContent, script);
+      for (const limit of [0, 4]) {
+        const uploaded = await run({ limit, deployment, terminal });
+        assert.equal(uploaded.uploads, 1);
+        assert.equal('scriptContent' in uploaded.opts, false);
+      }
+    }
+    const cached = await run({
+      limit: 1024,
+      deployment: new CommandScriptDeployment({ mode: SCRIPT_DEPLOY_MODES.SESSION_CACHE }),
+      terminal,
+    });
+    assert.equal(cached.uploads, 1, 'session-cache keeps its separate upload');
+  }
+});
+
+await test('activation with reuseReady skips a prepared workspace and reactivates when needed', async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'multilab-reuse-'));
+  try {
+    const { saveService, session, files } = createSaveService(tmp);
+    let prepared = 0;
+    let resolved = 0;
+    session.lifecycleEpoch = 1;
+    session.prepareSession = async () => { resolved += 1; };
+    session.prepareWorkspaceDir = async () => { prepared += 1; };
+    const loaded = await openHelloCFirst(saveService);
+    const target = { tutorial: 'c-debug-lab', step: HELLO_C.first, generation: loaded.generation, reuseReady: true };
+
+    assert.equal((await saveService.activateActiveStepWorkspace(target)).activated, true);
+    assert.equal(prepared, 1);
+    const resolvedBefore = resolved;
+    const reused = await saveService.activateActiveStepWorkspace(target);
+    assert.equal(reused.activated, false);
+    assert.equal(prepared, 1, 'a ready workspace is not prepared again');
+    assert.equal(resolved, resolvedBefore + 1, 'the session is still resolved so it can reconnect');
+
+    await assert.rejects(() => saveService.activateActiveStepWorkspace({ ...target, step: HELLO_C.keep }));
+    await assert.rejects(() => saveService.activateActiveStepWorkspace({ ...target, generation: loaded.generation + 1 }));
+
+    const edited = 'int main(void) { return 42; }\n';
+    await saveService.saveStepState('c-debug-lab', HELLO_C.first, [{ name: 'hello.c', content: edited }], { overwrite: true });
+    assert.equal((await saveService.activateActiveStepWorkspace(target)).written, true);
+    assert.equal(files.get('hello.c').toString(), edited);
+
+    const reads = session.stats.readFiles;
+    await saveService.markLabDirty({ tutorial: 'c-debug-lab', step: HELLO_C.first });
+    await saveService.activateActiveStepWorkspace(target);
+    assert.equal(session.stats.readFiles, reads + 1);
+
+    const beforeReconnect = prepared;
+    session.lifecycleEpoch += 1;
+    await saveService.activateActiveStepWorkspace(target);
+    await saveService.activateActiveStepWorkspace(target);
+    assert.equal(prepared, beforeReconnect + 1, 'a new session lifecycle prepares the workspace once');
+
+    const writeUi = saveService.repository.writeStepUi;
+    saveService.repository.writeStepUi = async () => { throw new Error('disk full'); };
+    await assert.rejects(() => saveService.saveStepState('c-debug-lab', HELLO_C.first, [
+      { name: 'hello.c', content: '// partial\n' },
+    ], { overwrite: true }), /disk full/);
+    saveService.repository.writeStepUi = writeUi;
+    await saveService.activateActiveStepWorkspace(target);
+    assert.equal(files.get('hello.c').toString(), '// partial\n', 'a half-finished save still reaches the lab');
+
+    const reloaded = await saveService.loadStepState('c-debug-lab', HELLO_C.first);
+    const beforeReload = prepared;
+    await saveService.activateActiveStepWorkspace({ ...target, generation: reloaded.generation });
+    assert.equal(prepared, beforeReload + 1);
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
   }

@@ -2,6 +2,7 @@ import { status } from './ui.js';
 import { t } from './messages.js';
 import { apiJson } from './api.js';
 import { handleError, errorMessage } from './errors.js';
+import { confirmDialog } from './dialog.js';
 import { state, currentTutorialKey, currentStepObj, captureStepIdentity, isSameStepIdentity } from './state.js';
 import { applyStepAccess } from './progress.js';
 import { applyPanelLayout, applyProgress, applyProgressToUi, applyStepCommands } from './panel-layout.js';
@@ -103,25 +104,60 @@ export async function createLocal(tutorialKey) {
   }
 }
 
+async function submitSshConnect(payload, tutorialKey) {
+  status(t('lab.connecting'));
+  const result = await apiJson('/api/lab/connect', {
+    ...payload,
+    tutorial: tutorialKey || undefined,
+    step: currentStepObj()?.id,
+  });
+  reconnectWS({ reason: t('ws.reconnectReasonSshRemote') });
+  await applyEnvironmentStep(result.step);
+  const conn = result.connection || {};
+  status(t('lab.connected', { user: conn.username || '', host: conn.host || '' }));
+  return result;
+}
+
+function reportSshConnectError(error) {
+  handleError(error, {
+    feature: 'lab',
+    message: t('lab.connectFailed', { error: errorMessage(error) }),
+    notify: true,
+  });
+}
+
+async function confirmHostKeyChange(error, payload) {
+  if (error?.code !== 'ssh_host_key_mismatch') return null;
+  const presented = error.payload?.presentedFingerprint;
+  const expected = error.payload?.expectedFingerprint;
+  if (!presented || !expected) return null;
+  const host = payload.host ? `${payload.host}:${payload.port || 22}` : '';
+  const confirmed = await confirmDialog({
+    title: t('sshTrust.title'),
+    body: t('sshTrust.body', { host, old: expected, new: presented }),
+    confirmText: t('sshTrust.trust'),
+    cancelText: t('dialog.cancel'),
+    danger: true,
+  });
+  return confirmed ? presented : null;
+}
+
 export async function connectSsh(tutorialKey) {
+  if (!(await saveBeforeEnvironmentSwitch())) return;
+  const payload = sshFormPayload();
   try {
-    if (!(await saveBeforeEnvironmentSwitch())) return;
-    status(t('lab.connecting'));
-    const result = await apiJson('/api/lab/connect', {
-      ...sshFormPayload(),
-      tutorial: tutorialKey || undefined,
-      step: currentStepObj()?.id,
-    });
-    reconnectWS({ reason: t('ws.reconnectReasonSshRemote') });
-    await applyEnvironmentStep(result.step);
-    const conn = result.connection || {};
-    status(t('lab.connected', { user: conn.username || '', host: conn.host || '' }));
-    } catch (e) {
-    handleError(e, {
-      feature: 'lab',
-      message: t('lab.connectFailed', { error: errorMessage(e) }),
-      notify: true,
-    });
+    await submitSshConnect(payload, tutorialKey);
+  } catch (e) {
+    const acceptedFingerprint = await confirmHostKeyChange(e, payload);
+    if (!acceptedFingerprint) {
+      reportSshConnectError(e);
+      return;
+    }
+    try {
+      await submitSshConnect({ ...payload, acceptHostKeyFingerprint: acceptedFingerprint }, tutorialKey);
+    } catch (retryError) {
+      reportSshConnectError(retryError);
+    }
   }
 }
 

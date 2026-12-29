@@ -187,6 +187,31 @@ export class WorkspaceService {
   }
 
   /**
+   * Confirm, without touching the lab workspace, that it is still ready for
+   * this step. The session is resolved first so a dropped connection is
+   * re-established; a new session lifecycle always needs full activation.
+   */
+  async reuseReadyWorkspace({ tutorialId, stepId, generation, hostPath }) {
+    const session = await this.resolveSession();
+    const lab = this.labWorkspace;
+    if (!lab || lab.session !== session) return false;
+    if (lab.hostWritePending) return false;
+    if (lab.hostPath !== path.resolve(hostPath) || lab.generation !== generation) return false;
+    if (lab.sessionEpoch !== (Number(session.lifecycleEpoch) || 0)) return false;
+    return !this.needsActivation({ tutorialId, stepId, generation });
+  }
+
+  /**
+   * Call before writing host files. Until markHostFilesChanged() records the
+   * result, the workspace cannot be reused, so a write that fails midway is
+   * still picked up by the next activation.
+   */
+  beginHostWrite({ tutorialId, stepId }) {
+    const lab = this.labWorkspace;
+    if (lab && lab.tutorialId === tutorialId && lab.stepId === stepId) lab.hostWritePending = true;
+  }
+
+  /**
    * True when the host archive has content the lab workspace has not received
    * yet. Workspace views should then read the host archive snapshot.
    */
@@ -284,6 +309,7 @@ export class WorkspaceService {
           generation,
           hostPath: nextHost,
           session,
+          sessionEpoch: Number(session.lifecycleEpoch) || 0,
           labDirty: false,
           labDirtyEpoch: 0,
           labHash: null,
@@ -294,6 +320,8 @@ export class WorkspaceService {
         return { activated: true, written: false, strategyKind: strategy.kind };
       }
       lab.generation = generation;
+      lab.sessionEpoch = Number(session.lifecycleEpoch) || 0;
+      lab.hostWritePending = false;
       this.attachedHostPath = nextHost;
       return { activated: false, written: false, strategyKind: strategy.kind };
     }
@@ -316,6 +344,7 @@ export class WorkspaceService {
         generation,
         hostPath: nextHost,
         session,
+        sessionEpoch: Number(session.lifecycleEpoch) || 0,
         labDirty: false,
         labDirtyEpoch: 0,
         labHash: filesHash,
@@ -343,6 +372,8 @@ export class WorkspaceService {
     lab.labHash = filesHash;
     lab.hostHash = filesHash;
     lab.generation = generation;
+    lab.sessionEpoch = Number(session.lifecycleEpoch) || 0;
+    lab.hostWritePending = false;
     this.attachedHostPath = nextHost;
     return { activated: false, written, strategyKind: strategy.kind };
   }
@@ -361,6 +392,7 @@ export class WorkspaceService {
     changed = true,
   } = {}) {
     const lab = this.labWorkspace;
+    if (lab && lab.tutorialId === tutorialId && lab.stepId === stepId) lab.hostWritePending = false;
     if (usesHostFilesystem(this.describe())) {
       if (Array.isArray(files)) this.watcher.adoptSnapshot(files);
       if (!changed) return true;

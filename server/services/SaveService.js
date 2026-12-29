@@ -187,11 +187,12 @@ export class SaveService {
     return this.runExclusive(() => this.lifecycle.loadStepState(tutorialId, stepId));
   }
 
-  activateActiveStepWorkspace({ tutorial = null, step = null, generation } = {}) {
+  activateActiveStepWorkspace({ tutorial = null, step = null, generation, reuseReady = false } = {}) {
     return this.runExclusive(() => this.lifecycle.activateActiveStepWorkspace({
       tutorial,
       step,
       generation,
+      reuseReady,
     }));
   }
 

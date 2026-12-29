@@ -174,6 +174,7 @@ export class StepLifecycleService {
       }
     }
     if (providedFiles) {
+      this.workspaceService.beginHostWrite({ tutorialId, stepId: step.id });
       await this.repository.mergeHostFiles(dest, normalizedFiles);
     }
     const nextUi = ui !== undefined
@@ -207,6 +208,7 @@ export class StepLifecycleService {
       generation,
     });
     await this.workspaceService.flushLabToHost({ tutorialId, stepId: step.id });
+    this.workspaceService.beginHostWrite({ tutorialId, stepId: step.id });
     const built = await this.archives.writeResetFiles(cfg, step);
     const metadata = await this.repository.readSaveMetadata(cfg);
     await this.#writeStepEvent(cfg, metadata, STEP_EVENT.RESET, step.id);
@@ -240,6 +242,7 @@ export class StepLifecycleService {
     const dest = this.repository.saveDir(cfg, step.id);
     await this.workspaceService.flushLabToHost({ tutorialId, stepId: step.id });
     const files = this.archives.solutionFiles(step);
+    this.workspaceService.beginHostWrite({ tutorialId, stepId: step.id });
     await writeHostFiles(dest, files);
     const metadata = await this.repository.readSaveMetadata(cfg);
     await this.#writeStepEvent(cfg, metadata, STEP_EVENT.SOLUTION, step.id);
@@ -263,9 +266,10 @@ export class StepLifecycleService {
   /**
    * Make the active step's host save directory the lab workspace on demand.
    * Host-local links the workspace symlink at the host save; copy strategy
-   * sessions receive the step files.
+   * sessions receive the step files. With `reuseReady`, an already prepared
+   * and in-sync workspace is reused and no `files` are returned.
    */
-  async activateActiveStepWorkspace({ tutorial = null, step = null, generation } = {}) {
+  async activateActiveStepWorkspace({ tutorial = null, step = null, generation, reuseReady = false } = {}) {
     const tutorialId = tutorial || this.session.activeStep?.tutorialKey;
     const stepId = step || this.session.activeStep?.stepId;
     if (!tutorialId || !stepId) {
@@ -277,14 +281,23 @@ export class StepLifecycleService {
     if (!active?.editable) {
       throw new AppError('not_editable', 'this step cannot run commands yet', { statusCode: 403 });
     }
-    await this.workspaceService.flushLabToHost({ tutorialId, stepId });
     const dest = this.repository.saveDir(active.cfg, stepId);
+    if (reuseReady && await this.workspaceService.reuseReadyWorkspace({
+      tutorialId,
+      stepId,
+      generation: active.generation,
+      hostPath: dest,
+    })) {
+      return { activated: false, written: false, strategyKind: this.workspaceService.describe().kind };
+    }
+    await this.workspaceService.flushLabToHost({ tutorialId, stepId });
     let files;
     if (await dirExists(dest)) {
       files = await readHostFiles(dest);
     } else {
       const built = await this.archives.constructArchiveFiles(active.cfg, active.step);
       files = built.files;
+      this.workspaceService.beginHostWrite({ tutorialId, stepId });
       await writeHostFiles(dest, files);
     }
     const result = await this.workspaceService.activateStepWorkspace({

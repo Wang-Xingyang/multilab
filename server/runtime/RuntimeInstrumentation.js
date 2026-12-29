@@ -62,6 +62,12 @@ function totalFileBytes(files) {
   return total;
 }
 
+function inlineScriptDetail(opts) {
+  return opts?.scriptContent === null || opts?.scriptContent === undefined
+    ? ''
+    : ` inline-script=${contentBytes(opts.scriptContent)} B`;
+}
+
 function describeCall(op, args = []) {
   switch (op) {
     case 'exec': {
@@ -85,7 +91,7 @@ function describeCall(op, args = []) {
       const remoteScript = args[0];
       const opts = args[1] || {};
       const env = opts.env ? ` env=${Object.keys(opts.env).join(',')}` : '';
-      return `${preview(remoteScript, 140)} timeout=${opts.timeoutMs ?? 'default'}ms${env}`;
+      return `${preview(remoteScript, 140)} timeout=${opts.timeoutMs ?? 'default'}ms${env}${inlineScriptDetail(opts)}`;
     }
     case 'openProcess': {
       const cmd = Array.isArray(args[0]) ? args[0].join(' ') : String(args[0] ?? '');
@@ -103,7 +109,7 @@ function describeCall(op, args = []) {
     case 'attachTerminal':
       return 'interactive bash';
     case 'attachCommand':
-      return preview(args[0], 140);
+      return `${preview(args[0], 140)}${inlineScriptDetail(args[1])}`;
     case 'probeTools': {
       const names = Array.isArray(args[0]) ? args[0] : [];
       return names.join(', ') || 'bash';

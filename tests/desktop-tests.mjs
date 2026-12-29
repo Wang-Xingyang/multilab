@@ -10,6 +10,7 @@ import {
   DEFAULT_SETTINGS,
   configPaths,
   deriveServerEnv,
+  ensureConfigFile,
   parseCliOverrides,
   readConfigFile,
   validateSettings,
@@ -87,6 +88,16 @@ try {
     assert.deepEqual(settings, { tutorialsDir, runtimeDataDir: dataDir, port: 3456 });
     const written = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     assert.equal(written.tutorialsDir, tutorialsDir);
+  });
+
+  test('ensureConfigFile creates default config once and keeps existing settings', () => {
+    const configPath = path.join(tmp, 'fresh', 'config.json');
+    assert.equal(ensureConfigFile(configPath), true);
+    assert.deepEqual(readConfigFile(configPath).settings, DEFAULT_SETTINGS);
+    assert.equal(ensureConfigFile(configPath), false);
+    writeConfigFile(configPath, { tutorialsDir, runtimeDataDir: dataDir, port: 4567 });
+    assert.equal(ensureConfigFile(configPath), false);
+    assert.equal(readConfigFile(configPath).settings.port, 4567);
   });
 
   test('corrupt or partially invalid config falls back to defaults with warnings', () => {

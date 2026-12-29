@@ -201,14 +201,17 @@ export class LiveStateProbe {
     if (!session) return null;
     await session.setTutorialDataId(rawCfg.id || tutorial).catch(() => {});
     let remoteScript;
+    let inlineOpts = {};
     if (this.scriptDeployment) {
       const deployed = await this.scriptDeployment.ensureScript({
         session,
         stepId,
         commandId: 'live-state',
         script,
+        allowInline: true,
       });
       remoteScript = deployed.path;
+      if (typeof deployed.inlineContent === 'string') inlineOpts = { scriptContent: deployed.inlineContent };
     } else {
       remoteScript = session.tempScriptPath(stepId, 'live-state');
       await session.uploadScript(script, remoteScript);
@@ -220,6 +223,7 @@ export class LiveStateProbe {
         timeoutMs: LIVE_STATE_TIMEOUT_MS,
         ...(cwdInfo.cwd ? { cwd: cwdInfo.cwd } : {}),
         maxOutputBytes: LIVE_STATE_MAX_OUTPUT_BYTES,
+        ...inlineOpts,
       });
     } catch (error) {
       return buildLiveStateErrorData(

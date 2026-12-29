@@ -193,6 +193,7 @@
 .desktop-settings-row button:focus-visible,
 .desktop-link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .desktop-settings-hint { font-size: 11.5px; line-height: 1.5; color: var(--text-faint); margin: 0; }
+.desktop-settings-default { color: var(--text-dim); overflow-wrap: anywhere; user-select: text; }
 .desktop-settings-error {
   margin: 0; padding: 8px 10px; border-radius: var(--radius-sm);
   background: var(--error-soft); color: var(--error); font-size: 12px; line-height: 1.5;

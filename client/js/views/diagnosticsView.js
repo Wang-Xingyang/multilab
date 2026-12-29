@@ -401,8 +401,9 @@ export function renderSshFormView(connection = {}, player = {}, { defaultOpen = 
   const playerInfo = resolvePlayer(connection, player);
   const localOk = playerInfo.local_lab_supported !== false;
   const statusLabel = connected ? t('lab.statusOn') : t('lab.statusOff');
-  const hostPlaceholder = localOk ? t('lab.hostPlaceholder') : t('lab.hostPlaceholderLocal');
-  const hint = localOk ? '' : `<p class="diag-note diag-note-warn">${escapeAttr(t('lab.wslHint'))}</p>`;
+  const hostValue = connection.host || (localOk ? '' : '127.0.0.1');
+  const userValue = connection.username || (localOk ? '' : 'student');
+  const note = localOk ? t('lab.sshHint') : t('lab.windowsHint');
   const hasConnectionError = Boolean(connection.error);
   const disconnectLabel = t('lab.disconnectRemote');
   const open = defaultOpen || !localOk || hasConnectionError || selected === 'ssh';
@@ -413,12 +414,11 @@ export function renderSshFormView(connection = {}, player = {}, { defaultOpen = 
         <span class="diag-chip ${connected ? 'ok' : ''}">${escapeAttr(statusLabel)}</span>
       </summary>
       <div class="diag-disclosure-body">
-        <p class="diag-note">${escapeAttr(t('lab.sshHint'))}</p>
-        ${hint}
+        <p class="diag-note">${escapeAttr(note)}</p>
         <form class="diag-form" id="ssh-form">
-          ${field({ id: 'ssh-host', label: t('lab.host'), value: connection.host || '', placeholder: hostPlaceholder })}
+          ${field({ id: 'ssh-host', label: t('lab.host'), value: hostValue })}
           ${field({ id: 'ssh-port', label: t('lab.port'), type: 'number', value: String(connection.port || 22) })}
-          ${field({ id: 'ssh-user', label: t('lab.username'), value: connection.username || '', placeholder: t('lab.usernamePlaceholder') })}
+          ${field({ id: 'ssh-user', label: t('lab.username'), value: userValue })}
           ${field({
             id: 'ssh-password',
             label: t('lab.password'),

@@ -13,6 +13,7 @@ import {
   DEFAULT_SETTINGS,
   configPaths,
   deriveServerEnv,
+  ensureConfigFile,
   parseCliOverrides,
   readConfigFile,
   validateSettings,
@@ -384,6 +385,11 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     currentPaths = configPaths(app.getPath('userData'), { bundledTutorialsDir: BUNDLED_TUTORIALS });
+    try {
+      ensureConfigFile(currentPaths.configPath);
+    } catch (error) {
+      console.warn(`Could not create default config file: ${error.message || error}`);
+    }
     currentSettings = { ...DEFAULT_SETTINGS };
     registerIpc();
     buildMenu();

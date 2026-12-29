@@ -131,6 +131,16 @@ export function writeConfigFile(configPath, settings) {
 }
 
 /**
+ * Create config.json with default settings when it does not exist yet, so the
+ * path shown in the settings dialog always points at a real file.
+ */
+export function ensureConfigFile(configPath) {
+  if (fs.existsSync(configPath)) return false;
+  writeConfigFile(configPath, DEFAULT_SETTINGS);
+  return true;
+}
+
+/**
  * Parse per-run command-line overrides: --tutorials-dir, --data-dir, --port.
  * Overrides are not written to config.json.
  */

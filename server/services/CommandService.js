@@ -8,6 +8,7 @@ import {
   PREVIEW_OUTPUT_ENV,
 } from '../runtime/PreviewOutput.js';
 import crypto from 'crypto';
+import { canInlineScript } from './CommandScriptDeployment.js';
 import { TUTORIAL_EVENT } from '../../shared/event-contract.js';
 
 export class CommandService {
@@ -48,6 +49,7 @@ export class CommandService {
     });
   }
 
+  /** Returns the script path plus options to pass to the call that runs it. */
   async #deployScript(session, step, command, script) {
     if (this.scriptDeployment) {
       const deployed = await this.scriptDeployment.ensureScript({
@@ -55,12 +57,19 @@ export class CommandService {
         stepId: step,
         commandId: command,
         script,
+        allowInline: true,
       });
-      return deployed.path;
+      return {
+        path: deployed.path,
+        runOpts: typeof deployed.inlineContent === 'string' ? { scriptContent: deployed.inlineContent } : {},
+      };
     }
     const remotePath = session.tempScriptPath(step, command);
+    if (canInlineScript(session, script)) {
+      return { path: remotePath, runOpts: { scriptContent: String(script ?? '') } };
+    }
     await session.uploadScript(script, remotePath);
-    return remotePath;
+    return { path: remotePath, runOpts: {} };
   }
 
   async runCapturedCommand(args) {
@@ -91,10 +100,10 @@ export class CommandService {
     this.saveService.beginCommand({ tutorial, step, generation, token: commandToken });
     let completionHandled = false;
     try {
-      await this.saveService.activateActiveStepWorkspace({ tutorial, step, generation });
+      await this.saveService.activateActiveStepWorkspace({ tutorial, step, generation, reuseReady: true });
       const session = await this.ensureRuntimeSession();
       await session.setTutorialDataId(commandSpec.cfg?.id || tutorial);
-      const remoteScript = await this.#deployScript(session, step, command, commandSpec.script);
+      const deployed = await this.#deployScript(session, step, command, commandSpec.script);
       const isPreviewCommand = commandSpec.command.type === 'preview';
       let previewDir = null;
       if (isPreviewCommand) {
@@ -107,7 +116,7 @@ export class CommandService {
           })
           : await session.preparePreviewOutput();
       }
-      const runOpts = { timeoutMs: capturedTimeoutMs(commandSpec.command) };
+      const runOpts = { timeoutMs: capturedTimeoutMs(commandSpec.command), ...deployed.runOpts };
       if (previewDir) {
         runOpts.env = { [PREVIEW_OUTPUT_ENV]: previewDir };
       }
@@ -124,7 +133,7 @@ export class CommandService {
       });
       let result;
       try {
-        result = await session.runCaptured(remoteScript, runOpts);
+        result = await session.runCaptured(deployed.path, runOpts);
       } catch (error) {
         const completion = await this.saveService.completeCommand({
           tutorial,
@@ -241,10 +250,10 @@ export class CommandService {
 
     let livePreview = null;
     try {
-      await this.saveService.activateActiveStepWorkspace({ tutorial, step, generation });
+      await this.saveService.activateActiveStepWorkspace({ tutorial, step, generation, reuseReady: true });
       const ensured = await this.ensureRuntime();
       await ensured.session.setTutorialDataId(commandSpec.cfg?.id || tutorial);
-      const remoteScript = await this.#deployScript(ensured.session, step, command, commandSpec.script);
+      const deployed = await this.#deployScript(ensured.session, step, command, commandSpec.script);
       if (commandSpec.command.type === 'preview' && this.livePreview) {
         livePreview = this.livePreview.begin({
           session: ensured.session,
@@ -270,7 +279,8 @@ export class CommandService {
       let finished = false;
       let handle;
       try {
-        handle = await ensured.session.attachCommand(remoteScript, {
+        handle = await ensured.session.attachCommand(deployed.path, {
+          ...deployed.runOpts,
           onOutput: (data) => {
             if (livePreview) {
               livePreview.observeOutput(data).catch(() => {});

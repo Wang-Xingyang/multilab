@@ -53,7 +53,7 @@ Optional development variables (set in `server/.env` or the shell):
 MULTILAB_DEV_TOOLS=1            # runtime trace API/UI; default on unless NODE_ENV=production
 MULTILAB_SIMULATE_SSH=1         # startup default for development stand-in SSH on the local machine
 MULTILAB_SIMULATE_SSH_MS=120    # initial simulated latency per transport call (default 120)
-MULTILAB_SCRIPT_DEPLOY=session-cache  # opt-in; default on-exec uploads every run
+MULTILAB_SCRIPT_DEPLOY=session-cache  # opt-in; default on-exec deploys every run
 MULTILAB_NOTEBOOK_PYTHON=~/miniconda3/envs/myenv/bin/python3  # fallback notebook kernel bridge Python for local/simulated-SSH labs when no environment is selected (default python3)
 ```
 
@@ -86,7 +86,7 @@ When dev tools are enabled (the default outside production), the header shows a 
 The collapsible debug section inside the panel calls `GET/POST /api/dev/settings` and applies changes to the current process only (restart returns to environment variables):
 - Toggle simulated SSH at runtime (preserves the current step, reconnects the terminal/workspace, and reloads diagnostics when local is active). The setting only affects the local provider; while real SSH is active it does not mark the runtime as simulated and only changes future local selections. Switching back to the local lab disposes the inactive SSH session so the environment popover never shows a local lab and an SSH connection as active together.
 - Simulated SSH latency presets: `0` (copy workspace/find polling without delay), `30` (LAN/local proxy), `120` (regular SSH, default), `250` (remote region), `500` ms (poor network), plus a custom integer `0..5000 ms` per logical call.
-- Script deployment cache mode: `on-exec` (default, upload every run) or `session-cache` (reuse identical uploads within a session lifecycle; invalidated on mode switch/reconnect/content/path changes).
+- Script deployment cache mode: `on-exec` (default, deploy every run) or `session-cache` (reuse identical uploads within a session lifecycle; invalidated on mode switch/reconnect/content/path changes).
 - Tool-version probe cache TTL: `0` (disabled), `30s`, `60s` (default), or `300s`; changing it clears the probe cache.
 - Workspace find-polling interval: default unified `5s` for both host-local and copy workspaces, or an explicit override in `250..60000 ms` (active watchers restart).
 
@@ -99,7 +99,7 @@ MULTILAB_SIMULATE_SSH=1 MULTILAB_SIMULATE_SSH_MS=120 npm start
 
 Simulated SSH still uses the local shell, but runs with the copy workspace strategy in an isolated `<RUNTIME_STATE_DIR>/simulated-ssh/workspace` directory, stores temp scripts under `simulated-ssh/simulated-ssh-tmp/`, and rewrites canonical `/home/student/workspace` arguments/scripts. The diagnostics/environment UI marks it as simulated only while the simulated-SSH local provider is the active runtime; with real SSH active, diagnostics still report `provider: "ssh"`, `simulated_ssh: false`, and the real connection state. It does not test a real SSH transport; real SSH acceptance and latency checks remain opt-in via `npm run test:ssh` against a reachable lab.
 
-Declared command scripts are deployed by `CommandScriptDeployment`. The default `on-exec` mode uploads on every execution. `MULTILAB_SCRIPT_DEPLOY=session-cache` skips re-uploading when the same session lifecycle epoch has the same content at the same remote path; content/path changes, session replacement, SSH dispose/reconnect, or explicit invalidation force a new upload. Keep `on-exec` as the default until measurements show caching is worthwhile.
+Declared command scripts are deployed by `CommandScriptDeployment`. The default `on-exec` mode deploys on every execution. On SSH, scripts up to 48 KiB travel inside the same SSH call that runs them (traced as `inline-script` on `runCaptured`/`attachCommand`); larger scripts and local sessions use a separate `uploadScript` call. `MULTILAB_SCRIPT_DEPLOY=session-cache` skips re-uploading when the same session lifecycle epoch has the same content at the same remote path; content/path changes, session replacement, SSH dispose/reconnect, or explicit invalidation force a new upload. Keep `on-exec` as the default until measurements show caching is worthwhile.
 
 ### Local Docker SSH Lab Fixture
 

@@ -16,10 +16,21 @@ function scriptDigest(script, remotePath) {
 }
 
 /**
+ * Whether `script` can travel inside the runCaptured/attachCommand call that
+ * runs it, saving the separate upload round trip.
+ */
+export function canInlineScript(session, script) {
+  const limit = Number(session?.inlineScriptMaxBytes) || 0;
+  return limit > 0 && Buffer.byteLength(String(script ?? ''), 'utf8') <= limit;
+}
+
+/**
  * Decides how declared command scripts reach the runtime workspace.
  *
- * Default `on-exec` matches the original behavior: every command execution
- * deploys the script to its stable temp path. Opt-in `session-cache` skips
+ * Default `on-exec` deploys the script to its stable temp path on every
+ * command execution. Callers that pass `allowInline` and get `inlineContent`
+ * back must forward it as `scriptContent` to the call that runs the script.
+ * Opt-in `session-cache` skips
  * re-uploading when the same session already deployed the same content to the
  * same path; session replacement or content/path changes miss the cache.
  * Remote temp files are assumed to live for the lifetime of the session.
@@ -44,9 +55,12 @@ export class CommandScriptDeployment {
     return this.mode;
   }
 
-  async ensureScript({ session, stepId, commandId, script }) {
+  async ensureScript({ session, stepId, commandId, script, allowInline = false }) {
     const remotePath = session.tempScriptPath(stepId, commandId);
     if (this.mode !== SCRIPT_DEPLOY_MODES.SESSION_CACHE) {
+      if (allowInline && canInlineScript(session, script)) {
+        return { path: remotePath, uploaded: false, skipped: false, inlineContent: String(script ?? '') };
+      }
       await session.uploadScript(script, remotePath);
       return { path: remotePath, uploaded: true, skipped: false };
     }

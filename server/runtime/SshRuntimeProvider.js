@@ -39,9 +39,12 @@ import {
 import { createShellEventParser } from './ShellEvents.js';
 import { createSshTcpForward } from './PreviewTunnel.js';
 import { knownHostKey, publicConnection, sanitize } from '../services/SshConnectionStore.js';
+import { readSshWorkspaceTar, writeSshWorkspaceTar } from './SshWorkspaceArchive.js';
+import { SSH_INLINE_SCRIPT_MAX_BYTES, inlineScriptPrefix } from './SshInlineScript.js';
 import {
   buildAuth,
   mapCanonical,
+  normalizeHostFingerprint,
   posixJoin,
   sftpMkdir,
   sftpWalk,
@@ -87,10 +90,15 @@ export class SshRuntimeProvider extends RuntimeProvider {
     return fingerprint;
   }
 
-  createSession({ connection = this.savedConnection, password = this.password } = {}) {
+  createSession({
+    connection = this.savedConnection,
+    password = this.password,
+    acceptHostKeyFingerprint = null,
+  } = {}) {
     const session = new SshRuntimeSession({ provider: this, logicalWorkspace: this.workspaceDir });
     session.connection = sanitize(connection);
     session.password = password || null;
+    session.acceptHostKeyFingerprint = normalizeHostFingerprint(acceptHostKeyFingerprint);
     return this.wrapSession(session);
   }
 
@@ -204,10 +212,10 @@ export class SshRuntimeProvider extends RuntimeProvider {
    * switches the runtime over only after commit(), so a failed attempt (bad
    * password or unreachable host) never tears down an existing SSH connection.
    */
-  async prepareConnection(input = {}) {
+  async prepareConnection(input = {}, { acceptHostKeyFingerprint = null } = {}) {
     const next = sanitize({ ...this.savedConnection, ...input });
     const password = String(input.password || '');
-    const candidate = this.createSession({ connection: next, password });
+    const candidate = this.createSession({ connection: next, password, acceptHostKeyFingerprint });
     try {
       await candidate.prepareSession();
     } catch (error) {
@@ -387,6 +395,7 @@ export class SshRuntimeSession extends RuntimeSession {
     this.workspaceStrategy = null;
     this.connection = sanitize();
     this.password = null;
+    this.acceptHostKeyFingerprint = null;
     this.python = 'python3';
     this.pythonEnv = null;
     this.tutorialDataId = null;
@@ -404,6 +413,7 @@ export class SshRuntimeSession extends RuntimeSession {
     this.remoteTools = null;
     this.previewTunnels = new Set();
     this.lifecycleListeners = new Set();
+    this.inlineScriptMaxBytes = SSH_INLINE_SCRIPT_MAX_BYTES;
   }
 
   onLifecycle(listener) {
@@ -510,32 +520,47 @@ export class SshRuntimeSession extends RuntimeSession {
   }
 
   async exec(cmdArray, opts = {}) {
+    return this.#exec(cmdArray, opts);
+  }
+
+  async #exec(cmdArray, opts = {}, setupPrefix = '') {
     const client = this.#requireClient('exec');
     const mapped = (cmdArray || []).map(arg => mapCanonical(arg, this.workspaceLink));
     const cwd = mapCanonical(opts.cwd || this.workspaceLink || this.remoteHome, this.workspaceLink);
     const pythonEnvPrefix = opts.skipPythonEnv ? '' : pythonEnvShellPrefix(this.pythonEnv);
     const envPrefix = `${this.#dataEnvPrefix()}${pythonEnvPrefix}${shellEnvPrefix(opts.env)}`;
-    const command = `cd ${shQuote(cwd)} && ${envPrefix}${shellJoin(mapped)}`;
+    const command = `cd ${shQuote(cwd)} && ${setupPrefix}${envPrefix}${shellJoin(mapped)}`;
     return sshExec(client, command, { maxOutputBytes: opts.maxOutputBytes || null });
   }
 
   async writeFiles(files, opts = {}) {
     const client = this.#requireClient('writeFiles');
     const root = this.workspaceLink;
+    const entries = (files || []).map((file) => {
+      const name = validateWorkspaceRelPath(file.name || 'untitled');
+      return file.type === 'dir'
+        ? { name, type: 'dir' }
+        : { name, type: 'file', content: toFileBytes(file.content, file.encoding) };
+    });
+    try {
+      await writeSshWorkspaceTar(client, root, entries, { clear: opts.clear !== false });
+      return;
+    } catch {
+      // Fall back to the per-file SFTP write, which repeats the whole write.
+    }
     if (opts.clear !== false) {
       await this.exec(['bash', '-lc', `find -H ${shQuote(root)} -mindepth 1 -maxdepth 1 -exec rm -rf {} +`]);
     }
     const sftp = await sshSftp(client);
     try {
-      for (const file of files || []) {
-        const rel = validateWorkspaceRelPath(file.name || 'untitled');
-        const dest = posixJoin(root, rel);
-        if (file.type === 'dir') {
+      for (const entry of entries) {
+        const dest = posixJoin(root, entry.name);
+        if (entry.type === 'dir') {
           await sftpMkdir(sftp, dest);
           continue;
         }
         await sftpMkdir(sftp, path.posix.dirname(dest));
-        await sftpWrite(sftp, dest, toFileBytes(file.content, file.encoding));
+        await sftpWrite(sftp, dest, entry.content);
       }
     } finally {
       sftp.end();
@@ -544,6 +569,13 @@ export class SshRuntimeSession extends RuntimeSession {
 
   async readFiles() {
     const client = this.#requireClient('readFiles');
+    try {
+      return await readSshWorkspaceTar(client, this.workspaceLink);
+    } catch (error) {
+      // Never reuse a partial archive: fall back to the per-file SFTP
+      // snapshot unless the workspace itself exceeds the transfer limit.
+      if (error?.code === 'ssh_workspace_too_large') throw error;
+    }
     const sftp = await sshSftp(client);
     try {
       return await sftpWalk(sftp, this.workspaceLink, '');
@@ -566,22 +598,30 @@ export class SshRuntimeSession extends RuntimeSession {
     return { path: dest };
   }
 
+  #inlinePrefix(scriptContent, dest) {
+    if (scriptContent === null || scriptContent === undefined) return '';
+    return inlineScriptPrefix(rewriteCanonicalWorkspace(scriptContent, this.workspaceLink), dest);
+  }
+
   async runCaptured(remoteScript, {
     timeoutMs,
     env = null,
     cwd = null,
     maxOutputBytes = null,
+    scriptContent = null,
   } = {}) {
     const dest = mapCanonical(remoteScript, this.workspaceLink);
+    const inlinePrefix = this.#inlinePrefix(scriptContent, dest);
     const ms = Number(timeoutMs);
     const cmd = Number.isFinite(ms) && ms > 0
       ? ['timeout', '--signal=TERM', '--kill-after=2', String(Math.max(1, Math.ceil(ms / 1000))), 'bash', dest]
       : ['bash', dest];
-    return this.exec(cmd, {
+    const opts = {
       ...(env ? { env } : {}),
       ...(cwd ? { cwd } : {}),
       ...(maxOutputBytes ? { maxOutputBytes } : {}),
-    });
+    };
+    return inlinePrefix ? this.#exec(cmd, opts, inlinePrefix) : this.exec(cmd, opts);
   }
 
   async openProcess(cmdArray, { cwd = this.workspaceLink, env = null, onStdout, onStderr, onExit } = {}) {
@@ -847,13 +887,13 @@ export class SshRuntimeSession extends RuntimeSession {
     }
   }
 
-  async attachCommand(remoteScript, { onOutput, onDone } = {}) {
+  async attachCommand(remoteScript, { onOutput, onDone, scriptContent = null } = {}) {
     const client = this.#requireClient('attachCommand');
     const dest = mapCanonical(remoteScript, this.workspaceLink);
     return this.#attachPty({
       client,
       command: `bash ${shQuote(dest)}`,
-      envPrefix: `${this.#dataEnvPrefix()}${pythonEnvShellPrefix(this.pythonEnv)}`,
+      envPrefix: `${this.#inlinePrefix(scriptContent, dest)}${this.#dataEnvPrefix()}${pythonEnvShellPrefix(this.pythonEnv)}`,
       onOutput,
       onExit(code) {
         onDone?.(code);
@@ -890,10 +930,13 @@ export class SshRuntimeSession extends RuntimeSession {
 
   async #connectUncached() {
     await this.dispose();
+    const acceptFingerprint = normalizeHostFingerprint(this.acceptHostKeyFingerprint);
+    this.acceptHostKeyFingerprint = null;
     const knownFingerprint = await this.provider?.knownHostFingerprint?.(this.connection) ?? null;
     let presentedFingerprint = null;
     const auth = await buildAuth(this.connection, this.password, {
       knownHostFingerprint: knownFingerprint,
+      acceptHostKeyFingerprint: acceptFingerprint,
       onHostKey: (hash) => { presentedFingerprint = hash; },
     });
     try {
@@ -938,6 +981,13 @@ export class SshRuntimeSession extends RuntimeSession {
       if (this.client) {
         try { this.client.end(); } catch { /* ignore */ }
         this.client = null;
+      }
+      if (error?.code === 'ssh_host_key_mismatch' && presentedFingerprint) {
+        error.details = {
+          ...(error.details || {}),
+          expectedFingerprint: knownFingerprint || null,
+          presentedFingerprint,
+        };
       }
       throw error;
     }
